@@ -98,6 +98,14 @@ ein Push auf `main` reicht nicht. Änderungen stehen im [Changelog](CHANGELOG.md
 Veröffentlichte JARs: https://github.com/timeo2342/450-tictactest-mvk/releases
 `v1.0.3` und `v1.0.4` sind mit jeweils eigenem Code-Stand und JAR-Anhang verfügbar.
 
+## Umgebungen und Promotion
+
+Das [Umgebungskonzept](docs/environments.md) beschreibt Dev, Staging und Prod,
+die Umgebungsmatrix sowie Versionswechsel, Hotfix und Rollback. Die zusätzlichen
+Tests und Freigabekriterien stehen im [Testkonzept](TESTKONZEPT.md#11-tests-je-umgebung).
+Cloud-Umgebungen, Browser-Konsole und Deployment-Gates sind dort ausdrücklich
+als geplant gekennzeichnet; diese Dokumente bestätigen kein ausgeführtes Deployment.
+
 ## CI-Gates
 
 `check` erzwingt **90 % Branch-Coverage**. Unabhängig davon vergleicht der
