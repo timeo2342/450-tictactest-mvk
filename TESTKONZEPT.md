@@ -2,18 +2,26 @@
 
 Modul 450 – TicTacToe-Projekt
 
-> Dieses Dokument beschreibt den **IST-Zustand** des Projekts: dokumentiert ist
-> nur, was heute tatsächlich im Repository vorhanden ist.
+> Abschnitte 1–10 beschreiben die vorhandene Konsolenanwendung und ihre Tests;
+> historische Messergebnisse sind mit ihrem damaligen Stand bezeichnet.
+> Abschnitte 11–17 erweitern das Konzept um die **geplanten** Umgebungen und
+> Promotion-Regeln. Diese zusätzlichen Prüfungen wurden noch nicht implementiert
+> oder ausgeführt. Das [Umgebungskonzept](docs/environments.md) trennt IST und SOLL.
 
 ## 1. Einleitung
 
 ### 1.0 Dokumentstand und Verantwortung
-Version: **1.1**, Stand: **30.09.2026**.
+Version: **1.2**, Stand: **02.12.2026**.
 Projektverantwortung und Pflege: **Timeo Lutz (`timeo2342`)**.
 Fachlicher Review gemäss Unterrichtsauftrag: **`bernedom`**, nach Einladung im PR.
 Die CI übernimmt die automatisierte Ausführung; die Freigabe bleibt beim
 Projektverantwortlichen. Ein dokumentierter Prüfablauf bedeutet nicht, dass
 ein externer Review oder eine Abgabe bereits stattgefunden hat.
+
+| Version | Datum | Änderung |
+| --- | --- | --- |
+| 1.1 | 30.09.2026 | Bestehende Fassung mit Konsolen-, Property- und E2E-Tests, Coverage und Mutationstests |
+| 1.2 | 02.12.2026 | Geplante Tests je Umgebung, Promotion-Gates, Freigabe, Rückweisung, Hotfix-/Rollback-Prüfung und Kapazitätsplan ergänzt; historische Release-Aussage aktualisiert |
 
 ### 1.1 Zweck
 Dieses Testkonzept beschreibt die Teststrategie, die Teststruktur und die
@@ -120,6 +128,7 @@ Aktuell nicht durch Tests abgedeckt (IST-Zustand):
 - Interaktive Terminalbedienung (HumanPlayer wird mit vorbereiteten Eingaben getestet)
 - Ungültige Board-Grössen ausserhalb der Helper-Prüfung
 - Umfassende Leistungs-/Lasttests, grafische UI und externe Persistenz; begrenzte Eingabelastfälle sind in Abschnitt 10 beschrieben
+- Browser-/WebSocket-Bedienung, echte AWS-Netzwerkregeln, Dienstneustart und Cloud-Deployment; Prüfplan dazu ab Abschnitt 11, noch ohne Ausführungsnachweis
 
 ## 7. Testorganisation und Ablauf
 
@@ -258,6 +267,233 @@ zukünftigen Release. Die vorhandenen Artifact-Schritte archivieren auch
 Die gemeinsame Coverage-Auswertung bleibt an den bisherigen Reportpfaden,
 sodass PR-Vergleich und Coverage-Zeitreihe kompatibel bleiben.
 
-Diese Erweiterung wird auf einem separaten Entwicklungsbranch bereitgestellt.
-Es wird dafür kein Release, PR oder Review-Aufruf erstellt. Die bestehenden
-Release-JARs bleiben unverändert; die Branch-CI führt die neue Suite beim Push aus.
+Die damalige Erweiterung ist inzwischen im lokalen `main` enthalten und im
+Changelog unter Version 1.0.5 vom 18.10.2026 beschrieben. Die Branch-Beschreibung
+in Abschnitt 10.3 dokumentiert ihre Entstehung. Ein neuer Testlauf oder eine
+neue Veröffentlichung wird durch diese Dokumentationsänderung nicht behauptet.
+
+## 11. Tests je Umgebung
+
+Die Umgebungsmatrix, Ressourcen und Versionsszenarien stehen im
+[Umgebungskonzept](docs/environments.md). Hier werden nur die Prüfaufgaben
+zugeordnet. Browser, Cloud-Betrieb und Promotion sind SOLL; die bisherigen
+Konsolentests bleiben unverändert bestehen.
+
+| Umgebung / Phase | Prüfungen und Testdaten | Ausführung / Verantwortung / Werkzeug | Bewusst nicht vorgesehen und Grund |
+| --- | --- | --- | --- |
+| Lokal / Dev | Unit-, Integrations-, Property- und Konsolen-E2E-Tests; feste Spielzüge, Randwerte, generierte Boards. Geplant: Browser-Konsole lokal mit unverändertem Release-JAR, getrennten Origins und zwei Sitzungen | Entwickler; automatisiert mit Gradle/JUnit/jqwik, gezielt PIT; Browser-Bedienung zunächst manuell | Keine Aussage über AWS-Netzwerk oder Cloud-Kapazität, weil diese Umgebung sie nicht abbildet |
+| CI vor Merge | Alle bestehenden Tests, Coverage, PIT; PR-Line-Coverage-Vergleich. Beim Release zusätzlich gebautes und heruntergeladenes JAR starten | GitHub Actions; Reports je Commit/Lauf. Reviewer beurteilt Diff und Ergebnis | Keine fachliche Abnahme, kein dauerhaftes Staging; heutige E2E-Tests rufen `main` im Testprozess auf, keinen Browser |
+| Staging vor Promotion | Geplant: Release-Prüfsummen, Browser-Spiele, Eingabefehler, Sitzungsisolation, WebSocket-Verbindung, Runtime-Konfiguration, HTTP-Versionen, Neustart, selektives Deployment, Rollback-Probe sowie Kapazitätstest. Nur synthetische Spiele | Tester und Betrieb; zunächst Checkliste und Protokoll, später Browser-Automation, HTTP-Prüfung und k6. PO/Beta-Tester nehmen Verständlichkeit ab | Keine echten Nutzerdaten. Keine ungeprüften destruktiven Versuche während einer anderen laufenden Abnahme |
+| Prod nach Deployment | Geplant: HTTP-/Versionsprüfung und ein kurzes synthetisches Spiel in eigener Sitzung; Logs auf neue Startfehler prüfen | Betrieb; begrenzter automatischer Smoke-Test, anschliessend Sichtkontrolle und Ergebnisprotokoll | Keine komplette PIT-/Property-Suite, Lasttests oder Fehlersimulationen auf dem laufenden Dienst: vorher in CI/Staging prüfen, Nutzer nicht stören |
+
+Die Tests decken unterschiedliche Ebenen ab: viele schnelle Unit-Tests an der
+Basis, Integration von Spielschleife und Spielern darüber sowie wenige komplette
+Spielabläufe. Property-Tests ergänzen die Basis mit vielen Eingaben. Die bisherigen
+Konsolen-E2E-Tests decken die Anwendungsein-/ausgabe ab; erst geplante Browser-E2E-
+Tests würden zusätzlich Frontend, ttyd und Netzwerk verbinden. Manuelle
+Benutzbarkeitstests sind eine fachliche Ergänzung, keine Voraussetzung dafür,
+einen Test als E2E zu bezeichnen.
+
+**Mindestens drei Fehler, die heute trotz grüner CI möglich bleiben:**
+
+1. Falsche Security Group, Elastic-IP-Zuordnung oder Frontend-URL: Das JAR funktioniert, aber der Browser erreicht die Konsole nicht. In Staging von einem externen Client prüfen.
+2. Falsche Origin-/WebSocket-/Iframe-Konfiguration: Die Seite lädt, doch Eingaben kommen nicht an oder eine Verbindung wird blockiert. Im Browser mit den tatsächlichen Frontend-/Backend-URLs und Eingaben prüfen; CORS und WebSocket-Origin-Regeln getrennt beachten.
+3. Falsche Rechte, Pfade oder Laufzeit im systemd-Dienst: Temurin in CI funktioniert, Corretto auf EC2 oder der Dienstbenutzer startet das JAR nicht. Dienststatus, Neustart und vollständiges Spiel auf der Ziel-Laufzeit prüfen.
+4. Falsches Frontend-Bereinigungsverhalten: Neue Dateien werden geladen, alte Assets bleiben oder `config.js` wird überschrieben. Zwei Versionen gezielt nacheinander ausliefern und Inhalte/Versionen vergleichen.
+
+Das sind noch keine nachgewiesenen Fehler des Projekts. Sie begründen die
+zusätzlichen Tests. Es gibt heute keine Datenbank: Testspiele benötigen keinen
+Produktionsdaten-Export. Logs dürfen keine Zugangsdaten enthalten; bei einer
+späteren Rangliste sind getrennte synthetische Daten und das Aufräumen von
+Smoke-Test-Einträgen vorzusehen.
+
+## 12. Zusätzliche Testziele und geplante Fälle
+
+Die bestehenden Ziele **Z1–Z9** und Fall-IDs bleiben erhalten. Neue Fälle sind
+Prüfspezifikationen, noch keine vorhandenen Java-Testmethoden.
+
+| Ziel | Prüffälle | Erwartetes Ergebnis / Nachweis |
+| --- | --- | --- |
+| Z10 – Browserbedienung und Isolation | WEB-01: X-Sieg, O-Sieg und Remis; WEB-02: Text, -1, 9 und belegtes Feld, danach gültiger Zug; WEB-03: zwei Tabs mit unterschiedlichen Spielen und neues Spiel nach Ende | Alle Abläufe enden korrekt; ungültige Eingaben verbrauchen keinen Zug; Tabs teilen kein Brett. Protokoll mit Browser, URL, Manifest und Ergebnis |
+| Z11 – Reproduzierbarer Betrieb | OPS-01: HTTP-Versionen/Prüfsummen; OPS-02: Dienst- und Instanzneustart; OPS-03: Neuaufbau mit anschliessendem manuellen Artefaktdeployment | Identische ausgewählte Versionen laufen nach Neustart wieder, Frontend-Konfiguration bleibt gültig. Dienst-/Versionsprotokoll; Neuaufbau darf nur die gewählte Umgebung betreffen |
+| Z12 – Korrekte Deployment-Auswahl | DEP-01: nur Backend; DEP-02: nur Frontend; DEP-03: beides; DEP-04: main ohne Tag; DEP-05: abgelehntes Zwischenrelease; DEP-06: Teilfehler und Wiederholung; RB-01: Rückfall auf freigegebenen Stand | Nur nötige Komponenten ändern sich, DEP-04 deployt nichts. Prod vergleicht mit eigenem Ist-Stand; fehlgeschlagener Mischstand wird gesperrt. Logs und Vorher-/Nachher-Manifeste |
+| Z13 – Fachliche Nutzbarkeit | UAT-01: zwei vom Code unabhängige Personen spielen je drei Spiele in 15 Minuten; UAT-02: Regeln/Feldwahl/Fehlermeldung erklären | Beide können den ersten gültigen Zug ohne mündliche Hilfe innerhalb 60 Sekunden machen und Spiele beenden. PO beurteilt Rückmeldungen und bestätigt das Unterrichtsziel; offene Missverständnisse dokumentieren |
+| Z14 – Begrenzte Kapazität | CAP-01: Lastprofil aus Abschnitt 17; CAP-02: zusätzliche Sitzung über der freigegebenen Grenze | Drei parallele Spiele erfüllen Zeit-/Stabilitätskriterien. Zusätzliche Sitzung wird verständlich abgewiesen, bestehende Spiele bleiben nutzbar. Messprotokoll statt Schätzung als Freigabenachweis |
+| Z15 – Öffentliche Auslieferung und Zugriffsschutz | SEC-01: gültiges HTTPS für Frontend und Konsole; SEC-02: nur Spielstart, kein Shellzugriff; SEC-03: öffentliche Konfiguration ohne Secrets, Adminzugang beschränkt | Keine Mixed-Content-Blockade, kein beliebiger Befehl aus der Konsole ausführbar, kein geheimer Wert im Frontend/Log. Dokumentierte Konfigurationsprüfung und Browser-Test |
+
+Zeitvorgaben und Teilnehmerzahlen sind bewusst gewählte Projektziele, keine
+bereits gemessenen Ergebnisse oder Garantie für alle Geräte und Netzwerke.
+
+## 13. Quality Gates
+
+Die Spalte **«Umsetzung in der Pipeline» bleibt gemäss Konzeptauftrag leer**;
+die konkrete Umsetzung wird im nachfolgenden Pipeline-Auftrag zugeordnet.
+IST/SOLL und die Beschreibung unter der Tabelle geben unabhängig davon an,
+welche Prüfungen im Repository schon vorhanden sind.
+
+| Gate / Übergang | Messbare Kriterien und Zielbezug | Prüfung / Verantwortliche | Nachweis und Fehlerfolge | Stand | Umsetzung in der Pipeline |
+| --- | --- | --- | --- | --- | --- |
+| G1 – Änderung nach main | Alle Tests grün, keine unerwarteten Auslassungen; Branch-Coverage ≥ 90 %, PIT ≥ 80 %; bei PR auf main exakte Line-Coverage ≥ aktuellem main; Diff geprüft. Z1–Z9 | CI automatisch; Entwickler behebt, Reviewer prüft | Test-/JaCoCo-/PIT-Berichte, Coverage-Vergleich und Review am selben PR-Stand. Bei Fehler kein Merge | Automatische Prüfungen vorhanden; externe Freigabe nur mit tatsächlichem Review nachgewiesen | |
+| G2 – main nach Release | Tag `vMAJOR.MINOR.PATCH`, MAJOR ≥ 1; markierter Commit ist Vorfahr von origin/main; G1-Nachweise zuordnen; vollständiger gültiger Changelog-Eintrag; erneutes `clean check e2eTest pitest jar`; JAR-Spiel vor und nach Veröffentlichung erfolgreich, Download bytegleich. Z8/Z9 | Bestehender Release-Workflow; Entwickler prüft Ergebnis | Release-Run und JAR-Smoke-Logs. Ein bereits veröffentlichter, danach fehlgeschlagener Release ist kein freigegebener Deployment-Kandidat | JAR-Prüfungen vorhanden; Frontend-Archiv und Komponentenmanifest noch zu ergänzen | |
+| G3 – Release nach Staging | Kandidat eindeutig, beide Artefakte verfügbar und Prüfsummen korrekt; keine abgelaufenen Zugangsdaten; nur betroffene Komponenten installieren; erwartete HTTP-Versionen binnen 120 s; ein vollständiges Spiel binnen 30 s, keine Startfehler; erfolgreichen Zielstand erst danach speichern. Z10/Z11/Z12 | Geplant automatischer Deploy-/Smoke-Job; Betrieb kontrolliert | Manifest, Konfigurationshash, Deploy-/HTTP-/Smoke-Protokoll. Bei Fehler Kandidat nicht weitergeben; Teilzustand erfassen und bereinigen | SOLL, nicht implementiert | |
+| G4 – Staging nach Prod | V1–V6 aus Abschnitt 15 bestanden; keine kritischen/hohen offenen Fehler; mittlere Fehler nur mit dokumentierter Ausnahme; identische freigegebene Artefakte; Freigabe nicht älter als 24 h; Prod-Ziel und Rollback-Ziel bestätigt; danach G3-Versions-/Smoke-Kriterien auf Prod wiederholen. Z10–Z15 | Tester/Betrieb verifizieren; PO und unabhängiger Reviewer validieren/freigeben; Betrieb deployt | Signiertes bzw. namentlich bestätigtes Freigabeprotokoll mit Zeitstempel, Manifest und Nachweisen. Ohne Freigabe kein Prod-Deployment; fehlgeschlagener Prod-Smoke löst Rückfallentscheidung aus | SOLL, nicht implementiert | |
+
+**Vorhandene Auslöser:** `coverage.yml` führt bei Branch-Pushes und Pull Requests
+`check e2eTest pitest` aus. `gradle.yml` prüft bei Push auf main und PR auf main
+im DevContainer `check e2eTest`. `coverage-gate.yml` vergleicht bei PR auf main
+die Line-Coverage. Der Release-Workflow läuft bei Tags `v*`, nicht bei jedem
+Push auf main. `check` enthält bereits `e2eTest` und die Branch-Coverage-Prüfung;
+PIT ist ein zusätzlicher Task. `jacocoTestReport` erzeugt einen Bericht und
+führt durch seine Abhängigkeiten Tests aus; es ist für sich kein Freigabe-Gate.
+
+Für Line-Coverage gibt es **keinen festen Mindestprozentsatz**, sondern die
+Regel «nicht schlechter als main». Die 90 % gelten für **Branch-Coverage**.
+Nach Änderung des PR-Heads oder von main sind passende aktuelle Nachweise
+erforderlich. Keine Quote darf für einen dringenden Hotfix stillschweigend
+gesenkt werden. Ein manueller Deployment-Auftrag muss dieselben Freigaberegeln
+einhalten wie der automatische Weg.
+
+## 14. Fehlerklassen und Ausnahmen
+
+| Klasse | Beispiel bei TicTacTest | Folge |
+| --- | --- | --- |
+| Kritisch | Shellzugriff statt Spiel, offengelegte AWS-Secrets, Ausfall aller Spiele | Sofort stoppen bzw. Incident behandeln; keine Promotion |
+| Hoch | Falsche Gewinnerkennung, nicht bedienbare Konsole, gemeinsame Spielzustände zweier Tabs, falsches Artefakt installiert | Keine Promotion; Korrektur und betroffene Regressionstests erforderlich |
+| Mittel | Irreführende Anleitung, Funktion nur in einem zugesagten Browser fehlerhaft | Grundsätzlich beheben; Ausnahme nur mit PO und Betrieb, dokumentiertem Risiko, begrenztem Umfang und Behebungsdatum |
+| Niedrig | Rein kosmetischer Abstand ohne Einfluss auf Bedienung | Als bekanntes Problem erfassen; PO kann Freigabe ausdrücklich bestätigen |
+
+Ein automatisches Gate bleibt bei Nichterfüllung rot. Eine Ausnahme für einen
+mittleren fachlichen Mangel macht keine fehlgeschlagenen Tests, falschen
+Prüfsummen, Zugangsschutz- oder Versionsprüfungen gültig. Das Behebungsdatum
+muss konkret im Freigabeprotokoll stehen; «später» genügt nicht. Änderungen an
+Anforderungen und Schwellwerten sind eigene nachvollziehbare Entscheidungen
+mit Review, kein Umgehen eines einzelnen fehlgeschlagenen Laufs.
+
+## 15. Verifikation, Validierung und Freigabe
+
+Verifikation prüft, ob die festgelegten Anforderungen technisch erfüllt sind.
+Validierung prüft mit Nutzern/PO, ob die Anwendung den beabsichtigten Zweck
+verständlich erfüllt. Eine hohe Testabdeckung ersetzt die zweite Frage nicht.
+
+### 15.1 Rollen
+
+Für ein Team mit fünf bis acht Personen werden die Rollen so verteilt:
+Entwickler implementieren und ergänzen Tests; ein anderer Entwickler führt
+Code-Review aus; Tester planen und protokollieren unabhängige Prüfungen; Betrieb
+verantwortet Umgebung, Deployment und Rückfall; der PO entscheidet über
+fachliche Eignung; Beta-Tester geben Rückmeldung aus Nutzersicht. Rollen dürfen
+kombiniert werden, aber Autor und unabhängiger Freigebender einer Änderung
+sollen unterschiedliche Personen sein.
+
+Im aktuellen Einzelprojekt übernimmt Timeo die Entwicklung und Vorbereitung
+der technischen Prüfung. Eine allein ausgefüllte Probecheckliste ist **keine
+unabhängige Prod-Freigabe**. Dafür muss eine Lehr-/Partnerperson tatsächlich
+prüfen und mit Namen bestätigen; bis dahin bleibt G4 offen. Es wird weder eine
+bereits erfolgte Einladung noch ein bestandener Review vorausgesetzt.
+
+### 15.2 Prüfliste für G4
+
+| ID / Art | Kriterium | Wer / Nachweis |
+| --- | --- | --- |
+| V1 – Verifikation | CI und Release-Lauf für den Kandidaten erfolgreich; SHA-256 aller Komponenten stimmt; keine unerwarteten übersprungenen Pflichtprüfungen | Tester prüft Runs, Manifest und Reports |
+| V2 – Verifikation | WEB-01–03, OPS-01–02, zutreffende DEP-Fälle und SEC-01–03 bestanden; vor erster Prod-Freigabe zusätzlich Neuaufbau/Isolation und alle DEP-Fälle einschliesslich Ablehnung/Teilfehler nachgewiesen | Tester/Betrieb, Browser-/Dienst-/Deployment-Protokoll |
+| V3 – Verifikation | CAP-01/02 für die Zielgrösse bestanden; Ergebnis darf nur bei unveränderter Laufzeit, Sitzungsgrenze und relevanten Komponenten übernommen werden, sonst erneut messen | Betrieb, Messdaten und Konfigurationsvergleich |
+| V4 – Verifikation | Freigegebenes kompatibles Rollback-Manifest verfügbar; beim Erstdeployment ohne Vorgängerversion stattdessen freigegebener Abschalt-/Wartungsplan. RB-01 bzw. dieser Erst-Rückfallplan vor erster Promotion und bei Änderung des Mechanismus geprüft | Betrieb, Rollback-Protokoll und Wiederherstellungscheck |
+| V5 – Validierung | UAT-01/02 erfolgreich; PO bestätigt verständliche Regeln, Feldwahl und Fehlermeldung. Beide Testpersonen kommen ohne Hilfestellung durch die definierten Abläufe; Rückmeldungen sind beurteilt | Zwei Beta-Tester und PO, namentliches Abnahmeprotokoll |
+| V6 – Gemeinsame Freigabe | Kein kritischer/hoher Fehler, mittlere Ausnahmen gültig; Ziel, Manifest, Konfiguration, Zeitpunkt und zuständige Personen eindeutig; unabhängiger Review bestätigt | PO und unabhängiger Reviewer, Freigabevermerk; Betrieb bestätigt Ziel |
+
+**Gültigkeit:** Die Freigabe gilt maximal 24 Stunden und nur für das bezeichnete
+Manifest mit den geprüften Konfigurations-/Infrastrukturversionen. Das ist eine
+gewählte Projektregel. Bei neuer Binärdatei, relevanter Konfigurationsänderung,
+neuem Fehlbefund oder abgelaufener Frist werden die betroffenen Prüfungen und
+die Freigabe erneuert. Unterschiedliche umgebungsspezifische URLs sind erlaubt,
+müssen jedoch als erwartete Zielwerte geprüft sein. Ein alter Bericht darf
+nicht kommentarlos an einen neuen Kandidaten gehängt werden.
+
+Ein Freigabeprotokoll enthält Kandidat und Commit, Komponentenmanifest mit
+Prüfsummen, Konfigurationsstand je Ziel, URLs, Datum, Prüfer, alle Fall-/Run-
+Referenzen, offene Fehler, begründete Ausnahmen, Rollback-Ziel und Entscheidung.
+Es wird dauerhaft versioniert bzw. in geschützter Protokollablage aufbewahrt;
+kurzlebige Actions-Artefakte allein genügen dafür nicht. Secrets gehören nicht
+in diese Nachweise. Eine solche Ablage ist noch einzurichten.
+
+### 15.3 Rückweisung und Interessenkonflikte
+
+Ein abgelehnter Kandidat erhält eine dauerhafte Sperrkennzeichnung mit Grund,
+betroffenen Komponenten und Nachweisen. Er darf auch über einen manuellen Job
+nicht nach Prod gelangen. Korrektur erfolgt mit neuer Version und neuer
+Abnahme; Release-Tags und veröffentlichte Assets werden nicht überschrieben.
+Ein neuer Kandidat mit unveränderter fehlerhafter Komponente bleibt gesperrt,
+solange der Ablehnungsgrund nicht behoben oder fachlich nachvollziehbar neu
+beurteilt ist. Der frühere Entscheid bleibt in der Historie erhalten.
+
+Sind alle technischen Tests grün, aber Beta-Tester verstehen die Feldwahl nicht,
+liegt ein Validierungsproblem vor. Der PO entscheidet über die Anforderung und
+Korrektur; ein für die zugesagte Bedienbarkeit wesentlicher Mangel blockiert die
+Freigabe. Ein hoher Termindruck oder eine gute Coverage hebt das nicht auf.
+
+## 16. Rollback und Wiederaufnahme
+
+Versionswahl und Hotfix-Zweig sind im
+[Umgebungskonzept, Szenarien C/D](docs/environments.md#c-hotfix-bei-belegtem-staging-und-weiterentwickeltem-main)
+beschrieben. Hier gelten folgende Prüf- und Entscheidungsregeln:
+
+- Ein Hotfix startet bei der tatsächlich produktiven Version, erhält einen Regressionstest für den Fehler und durchläuft G1–G4. Die Rückübernahme in main und den nächsten Kandidaten wird ebenfalls getestet; Staging-Abnahmen, die dafür unterbrochen wurden, werden erneuert.
+- Vor Promotion muss ein zuvor freigegebenes, kompatibles Rückfallziel mit erreichbaren Artefakten und Konfiguration feststehen. Beim ersten Deployment ohne Vorgängerversion ist der sichere Rückfall die dokumentierte Abschaltung/Wartungsseite; noch nicht freigegebene Versionen sind keine Ersatzlösung.
+- Bei kritischem Prod-Vorfall darf Betrieb den **vorab freigegebenen Rückfallplan** ausführen und informiert den PO. Ohne einen solchen Plan braucht es eine explizite Entscheidung des PO/Betriebs; kein blindes Durchprobieren alter Tags. Im Einzelprojekt muss diese Zuständigkeit vor einer tatsächlichen Prod-Nutzung geklärt sein.
+- Nach Rückfall gelten erneut HTTP-Versionen binnen 120 Sekunden und ein erfolgreiches Spiel binnen 30 Sekunden. Bei weiterem Fehler Betrieb stoppen/isolieren und Ursache klären; kein Erfolgseintrag für einen unklaren Mischstand.
+- Vorfall, verlorene Sitzungen, gewählte Version, Prüfergebnisse und neuer tatsächlicher Zielstand werden protokolliert. Eine Korrektur darf erst nach neuer Abnahme weiterlaufen. Bei späterer Persistenz sind Datenkompatibilität und Restore zusätzlich verpflichtend.
+
+## 17. Kapazitätsanforderung und Lasttestplan
+
+**Noch keine Messung:** Es ist weder ein Lasttest implementiert noch eine
+Cloud-Kapazität nachgewiesen. Die folgende Anforderung und Rechnung sind
+prüfbare Planungsannahmen.
+
+### 17.1 Anforderung und Ressourcenbudget
+
+Auf einer `t3.micro` mit 1 GiB RAM sollen **drei gleichzeitig aktive Spiele**
+zehn Minuten lang ohne unerwarteten Verbindungsabbruch, OOM oder Dienstneustart
+möglich sein. Bei warmer Instanz und der dokumentierten Testverbindung muss
+der erste Eingabeprompt für mindestens 95 % der neuen Sitzungen binnen
+**2 Sekunden** sichtbar sein. Innerhalb des Lastziels sind keine fehlgeschlagenen
+Spielabläufe erlaubt. Nach Spielende/Disconnect muss der zugehörige Prozess
+beendet werden, damit wieder Kapazität frei wird.
+
+Grobe Speicherplanung: 1024 MiB minus 256 MiB für Betriebssystem, 128 MiB für
+ttyd/weitere Dienste und 128 MiB Reserve ergeben 512 MiB für Spielprozesse.
+Bei angenommenen 128 MiB RSS je Java-Prozess wären rechnerisch vier möglich;
+für die erste Freigabe werden vorsichtig drei angesetzt. Diese Werte sind
+Schätzungen und müssen auf der tatsächlichen Instanz gemessen werden.
+Ein geplantes `-Xmx64m` begrenzt nur den Java-Heap, nicht native Anteile und
+damit nicht den gesamten Prozessspeicher. Es ist noch nicht als Betriebsgrenze
+implementiert. CPU, Burst-Credits und Verbindungsverwaltung können früher
+begrenzen als RAM.
+
+### 17.2 Werkzeug und Durchführung
+
+Als Werkzeug ist **Grafana k6 mit WebSocket-Unterstützung** vorgesehen.
+Die offizielle Dokumentation beschreibt
+[WebSocket-Tests](https://grafana.com/docs/k6/latest/using-k6/protocols/websockets/)
+und [messbare Schwellwerte](https://grafana.com/docs/k6/latest/using-k6/thresholds/).
+Für ttyd muss der Test dessen tatsächliches Verbindungs-/Nachrichtenprotokoll
+und Origin-Verhalten unterstützen; ein einfacher HTTP-GET simuliert kein
+spielendes Terminal. Vor Lastmessung wird eine einzelne Sitzung mit gültigen
+Zügen, erwarteter Ausgabe und sauberem Verbindungsende verifiziert. Die volle
+Browser-Bedienbarkeit bleibt zusätzlich WEB-01–03 vorbehalten.
+
+1. In Staging die geplante Prod-Grösse, identische Laufzeit und Kandidaten-Artefakte installieren. Instanz, Konfiguration, Netzweg, freien RAM und CPU-Credits protokollieren. Keine parallele andere Abnahme und kein Lasttest auf Prod.
+2. Last in Schritten von null auf ein, zwei und drei gleichzeitig aktive Spiele erhöhen, je eine Minute pro Stufe; dann drei Spiele zehn Minuten halten. Nach einem Spiel eine neue Sitzung starten. Pro Sitzung feste legale Züge bis zum Ergebnis verwenden; aktives Verhalten mit dokumentierten Eingabepausen simulieren.
+3. Mindestens 100 Sitzungsstarts über Wiederholungen desselben Profils erfassen. Prompt-Latenzen und Erfolge zählen; parallel `MemAvailable`, Prozess-RSS/Anzahl, CPU, Credits, Dienstneustarts und Verbindungsfehler messen. Stufen-/Haltezeiten bei Wiederholungen beibehalten.
+4. Für CAP-02 bei drei belegten Plätzen eine vierte Sitzung anfordern: Ziel ist eine verständliche Kapazitätsmeldung bzw. definierte Abweisung, ohne andere Spiele zu beenden. Eine maximale Sitzungszahl und diese Abweisung müssen erst implementiert werden.
+5. Bei OOM, Dienstneustart, weniger als 64 MiB verfügbarem RAM oder anhaltendem Fehleranteil über 5 % während 30 Sekunden sofort abbrechen. Schon ein unerwarteter Fehler bei maximal drei Spielen bedeutet «nicht bestanden», auch wenn die Schutz-Abbruchgrenze noch nicht erreicht ist.
+6. Freigabe nur bei erfülltem Zeit-/Stabilitätsziel, mindestens 128 MiB verfügbarem RAM während der Haltephase und bestandener Kapazitätsabweisung. Nach Ende müssen Prozesse/Sitzungen wieder auf den Ausgangsstand zurückkehren. Rohdaten, Schwellwerte und PASS/FAIL mit Manifest und Konfiguration ablegen.
+
+Falls kein JVM-Speicherbudget und keine Sitzungsgrenze umgesetzt sind, sind
+Speichermangel, langsame Antworten, vom Betriebssystem beendete Prozesse und
+abgebrochene Spiele mögliche Überlastfolgen. Das ist ein offenes Requirement,
+keine bestehende Schutzfunktion. Eine kleinere Staging-Instanz erlaubt keine
+verlässliche Hochrechnung auf Prod; Kapazität muss mit vergleichbarer Grösse
+erneut geprüft werden. Für Wachstum wären zuerst Messungen, dann gezielte
+Prozessbegrenzung, grössere Instanz oder mehrere Instanzen mit sauberer
+Sitzungszuordnung zu beurteilen.
