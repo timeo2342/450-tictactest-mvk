@@ -1,0 +1,10 @@
+aws_region          = "eu-central-1"
+project_name        = "tictactest-timeo"
+instance_type       = "t3.micro"
+ssh_cidr            = "203.0.113.10/32"
+ssh_public_key_path = "../.local/ssh/tictactest-lab.pub"
+
+# Die Beispiel-IP ist absichtlich keine echte Client-IP. Vor plan ersetzen.
+# Nach dem ersten Deployment die ermittelte AMI-ID hier oder in der lokalen
+# Variablendatei festlegen; eine neu gefundene AMI kann die Instanz ersetzen.
+# ami_id = "ami-..."

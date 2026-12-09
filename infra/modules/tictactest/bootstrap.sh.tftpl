@@ -1,0 +1,106 @@
+#!/bin/bash
+set -euo pipefail
+
+dnf install -y java-25-amazon-corretto-headless awscli-2
+systemctl enable --now amazon-ssm-agent
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+curl -fsSL --retry 3 https://github.com/tsl0922/ttyd/releases/download/1.7.7/ttyd.x86_64 -o "$work/ttyd"
+printf '%s  %s\n' '${ttyd_sha256}' "$work/ttyd" | sha256sum -c -
+install -m 0755 "$work/ttyd" /usr/local/bin/ttyd
+
+curl -fsSL --retry 3 https://github.com/caddyserver/caddy/releases/download/v2.11.2/caddy_2.11.2_linux_amd64.tar.gz -o "$work/caddy.tar.gz"
+printf '%s  %s\n' '${caddy_sha256}' "$work/caddy.tar.gz" | sha256sum -c -
+tar -xzf "$work/caddy.tar.gz" -C "$work" caddy
+install -m 0755 "$work/caddy" /usr/local/bin/caddy
+
+id tictactest &>/dev/null || useradd --system --user-group --shell /sbin/nologin tictactest
+id tictactest-proxy &>/dev/null || useradd --system --user-group --shell /sbin/nologin tictactest-proxy
+install -d -m 0755 /etc/tictactest /opt/tictactest/releases
+install -d -m 0750 -o tictactest-proxy -g tictactest-proxy /var/lib/tictactest-proxy
+printf '%s\n' '${environment}' > /etc/tictactest/environment
+
+cat > /etc/tictactest/Caddyfile <<'EOF'
+{
+  admin off
+}
+${address} {
+  @version path /version.json
+  @runtime path /environment.json
+  handle @runtime {
+    header Content-Type application/json
+    header Cache-Control "no-store"
+    respond `{"environment":"${environment}"}`
+  }
+  @diagnostic path /debug /debug/* /metrics /metrics/*
+  handle @diagnostic {
+    header -Server
+    respond "Nicht gefunden." 404
+  }
+  handle @version {
+    header Access-Control-Allow-Origin "${frontend_origin}"
+    header Cache-Control "no-store"
+    root * /opt/tictactest/current
+    file_server
+  }
+  handle {
+    header {
+      Content-Security-Policy "frame-ancestors ${frontend_origin}"
+      X-Content-Type-Options nosniff
+      -Server
+    }
+    reverse_proxy 127.0.0.1:7681
+    handle_errors {
+      respond "Die Web-Konsole ist zurzeit nicht verfügbar." 503
+    }
+  }
+}
+EOF
+cat > /etc/systemd/system/tictactest-proxy.service <<'EOF'
+[Unit]
+Description=TicTacTest HTTPS proxy
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=tictactest-proxy
+Group=tictactest-proxy
+Environment=HOME=/var/lib/tictactest-proxy
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/tictactest-proxy
+ExecStart=/usr/local/bin/caddy run --config /etc/tictactest/Caddyfile --adapter caddyfile
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target
+EOF
+cat > /etc/systemd/system/tictactest.service <<'EOF'
+[Unit]
+Description=TicTacTest web console
+After=network.target
+ConditionPathExists=/opt/tictactest/current/game.jar
+[Service]
+User=tictactest
+Group=tictactest
+WorkingDirectory=/opt/tictactest/current
+ExecStart=/usr/local/bin/ttyd -W -O -m 3 -i 127.0.0.1 -p 7681 -d 3 /usr/bin/java -Xms16m -Xmx64m -jar /opt/tictactest/current/game.jar
+Restart=on-failure
+KillMode=control-group
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+[Install]
+WantedBy=multi-user.target
+EOF
+/usr/local/bin/caddy validate --config /etc/tictactest/Caddyfile --adapter caddyfile
+systemctl daemon-reload
+systemctl enable tictactest.service
+systemctl enable tictactest-proxy.service
+systemctl restart tictactest-proxy.service
+if [[ -f /opt/tictactest/current/game.jar ]]; then
+  systemctl restart tictactest.service
+fi
