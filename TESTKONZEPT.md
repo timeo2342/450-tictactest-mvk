@@ -4,14 +4,14 @@ Modul 450 – TicTacToe-Projekt
 
 > Abschnitte 1–10 beschreiben die vorhandene Konsolenanwendung und ihre Tests;
 > historische Messergebnisse sind mit ihrem damaligen Stand bezeichnet.
-> Abschnitte 11–17 erweitern das Konzept um die **geplanten** Umgebungen und
-> Promotion-Regeln. Diese zusätzlichen Prüfungen wurden noch nicht implementiert
-> oder ausgeführt. Das [Umgebungskonzept](docs/environments.md) trennt IST und SOLL.
+> Abschnitte 11–18 beschreiben die Umgebungsprüfungen und Regeln für die
+> Promotion. Deployment und `environmentTest` sind lokal umgesetzt.
+> Die AWS- und GitHub-Nachweise und die manuelle Abnahme stehen aus.
 
 ## 1. Einleitung
 
 ### 1.0 Dokumentstand und Verantwortung
-Version: **1.2**, Stand: **02.12.2026**.
+Version: **1.3**, Stand: **09.12.2026**.
 Projektverantwortung und Pflege: **Timeo Lutz (`timeo2342`)**.
 Fachlicher Review gemäss Unterrichtsauftrag: **`bernedom`**, nach Einladung im PR.
 Die CI übernimmt die automatisierte Ausführung; die Freigabe bleibt beim
@@ -22,6 +22,7 @@ ein externer Review oder eine Abgabe bereits stattgefunden hat.
 | --- | --- | --- |
 | 1.1 | 30.09.2026 | Bestehende Fassung mit Konsolen-, Property- und E2E-Tests, Coverage und Mutationstests |
 | 1.2 | 02.12.2026 | Geplante Tests je Umgebung, Promotion-Gates, Freigabe, Rückweisung, Hotfix-/Rollback-Prüfung und Kapazitätsplan ergänzt; historische Release-Aussage aktualisiert |
+| 1.3 | 09.12.2026 | Pipeline-Zuordnung der Gates, separate Umgebungsprüfungen und Abnahmeablauf ergänzt |
 
 ### 1.1 Zweck
 Dieses Testkonzept beschreibt die Teststrategie, die Teststruktur und die
@@ -276,8 +277,8 @@ neue Veröffentlichung wird durch diese Dokumentationsänderung nicht behauptet.
 
 Die Umgebungsmatrix, Ressourcen und Versionsszenarien stehen im
 [Umgebungskonzept](docs/environments.md). Hier werden nur die Prüfaufgaben
-zugeordnet. Browser, Cloud-Betrieb und Promotion sind SOLL; die bisherigen
-Konsolentests bleiben unverändert bestehen.
+zugeordnet. Der Browser-Smoke und die Umgebungsprüfungen sind im lokalen
+Workflow eingebunden. Die Läufe im Learner Lab werden separat belegt.
 
 | Umgebung / Phase | Prüfungen und Testdaten | Ausführung / Verantwortung / Werkzeug | Bewusst nicht vorgesehen und Grund |
 | --- | --- | --- | --- |
@@ -309,8 +310,8 @@ Smoke-Test-Einträgen vorzusehen.
 
 ## 12. Zusätzliche Testziele und geplante Fälle
 
-Die bestehenden Ziele **Z1–Z9** und Fall-IDs bleiben erhalten. Neue Fälle sind
-Prüfspezifikationen, noch keine vorhandenen Java-Testmethoden.
+Z16 und Z17 bezeichnen die implementierten Umgebungsprüfungen. Die übrigen
+Fälle ergänzen die Smoke-Checks um fachliche und betriebliche Prüfspezifikationen.
 
 | Ziel | Prüffälle | Erwartetes Ergebnis / Nachweis |
 | --- | --- | --- |
@@ -320,23 +321,24 @@ Prüfspezifikationen, noch keine vorhandenen Java-Testmethoden.
 | Z13 – Fachliche Nutzbarkeit | UAT-01: zwei vom Code unabhängige Personen spielen je drei Spiele in 15 Minuten; UAT-02: Regeln/Feldwahl/Fehlermeldung erklären | Beide können den ersten gültigen Zug ohne mündliche Hilfe innerhalb 60 Sekunden machen und Spiele beenden. PO beurteilt Rückmeldungen und bestätigt das Unterrichtsziel; offene Missverständnisse dokumentieren |
 | Z14 – Begrenzte Kapazität | CAP-01: Lastprofil aus Abschnitt 17; CAP-02: zusätzliche Sitzung über der freigegebenen Grenze | Drei parallele Spiele erfüllen Zeit-/Stabilitätskriterien. Zusätzliche Sitzung wird verständlich abgewiesen, bestehende Spiele bleiben nutzbar. Messprotokoll statt Schätzung als Freigabenachweis |
 | Z15 – Öffentliche Auslieferung und Zugriffsschutz | SEC-01: gültiges HTTPS für Frontend und Konsole; SEC-02: nur Spielstart, kein Shellzugriff; SEC-03: öffentliche Konfiguration ohne Secrets, Adminzugang beschränkt | Keine Mixed-Content-Blockade, kein beliebiger Befehl aus der Konsole ausführbar, kein geheimer Wert im Frontend/Log. Dokumentierte Konfigurationsprüfung und Browser-Test |
+| Z16 – Konfiguration je Umgebung | ENV-01: eigene Konsole; ENV-02: Staging-Banner | `config.js` muss korrekte Zielwerte und Banner liefern |
+| Z17 – Prod-Zugriff und Fehlerdetails | ENV-03: TCP/22 geschlossen; ENV-04: HTTPS und keine Diagnose-Route | Socket- und HTTP-Prüfung, in Staging übersprungen |
 
 Zeitvorgaben und Teilnehmerzahlen sind bewusst gewählte Projektziele, keine
 bereits gemessenen Ergebnisse oder Garantie für alle Geräte und Netzwerke.
 
 ## 13. Quality Gates
 
-Die Spalte **«Umsetzung in der Pipeline» bleibt gemäss Konzeptauftrag leer**;
-die konkrete Umsetzung wird im nachfolgenden Pipeline-Auftrag zugeordnet.
-IST/SOLL und die Beschreibung unter der Tabelle geben unabhängig davon an,
-welche Prüfungen im Repository schon vorhanden sind.
+Die letzte Spalte ordnet jedes Gate der technischen Prüfung oder der
+organisatorischen Freigabe zu. Die [Deployment-Anleitung](docs/deployment.md)
+beschreibt die Einrichtung und die offenen Nachweise.
 
 | Gate / Übergang | Messbare Kriterien und Zielbezug | Prüfung / Verantwortliche | Nachweis und Fehlerfolge | Stand | Umsetzung in der Pipeline |
 | --- | --- | --- | --- | --- | --- |
-| G1 – Änderung nach main | Alle Tests grün, keine unerwarteten Auslassungen; Branch-Coverage ≥ 90 %, PIT ≥ 80 %; bei PR auf main exakte Line-Coverage ≥ aktuellem main; Diff geprüft. Z1–Z9 | CI automatisch; Entwickler behebt, Reviewer prüft | Test-/JaCoCo-/PIT-Berichte, Coverage-Vergleich und Review am selben PR-Stand. Bei Fehler kein Merge | Automatische Prüfungen vorhanden; externe Freigabe nur mit tatsächlichem Review nachgewiesen | |
-| G2 – main nach Release | Tag `vMAJOR.MINOR.PATCH`, MAJOR ≥ 1; markierter Commit ist Vorfahr von origin/main; G1-Nachweise zuordnen; vollständiger gültiger Changelog-Eintrag; erneutes `clean check e2eTest pitest jar`; JAR-Spiel vor und nach Veröffentlichung erfolgreich, Download bytegleich. Z8/Z9 | Bestehender Release-Workflow; Entwickler prüft Ergebnis | Release-Run und JAR-Smoke-Logs. Ein bereits veröffentlichter, danach fehlgeschlagener Release ist kein freigegebener Deployment-Kandidat | JAR-Prüfungen vorhanden; Frontend-Archiv und Komponentenmanifest noch zu ergänzen | |
-| G3 – Release nach Staging | Kandidat eindeutig, beide Artefakte verfügbar und Prüfsummen korrekt; keine abgelaufenen Zugangsdaten; nur betroffene Komponenten installieren; erwartete HTTP-Versionen binnen 120 s; ein vollständiges Spiel binnen 30 s, keine Startfehler; erfolgreichen Zielstand erst danach speichern. Z10/Z11/Z12 | Geplant automatischer Deploy-/Smoke-Job; Betrieb kontrolliert | Manifest, Konfigurationshash, Deploy-/HTTP-/Smoke-Protokoll. Bei Fehler Kandidat nicht weitergeben; Teilzustand erfassen und bereinigen | SOLL, nicht implementiert | |
-| G4 – Staging nach Prod | V1–V6 aus Abschnitt 15 bestanden; keine kritischen/hohen offenen Fehler; mittlere Fehler nur mit dokumentierter Ausnahme; identische freigegebene Artefakte; Freigabe nicht älter als 24 h; Prod-Ziel und Rollback-Ziel bestätigt; danach G3-Versions-/Smoke-Kriterien auf Prod wiederholen. Z10–Z15 | Tester/Betrieb verifizieren; PO und unabhängiger Reviewer validieren/freigeben; Betrieb deployt | Signiertes bzw. namentlich bestätigtes Freigabeprotokoll mit Zeitstempel, Manifest und Nachweisen. Ohne Freigabe kein Prod-Deployment; fehlgeschlagener Prod-Smoke löst Rückfallentscheidung aus | SOLL, nicht implementiert | |
+| G1 – Änderung nach main | Tests grün, keine unerwarteten Auslassungen, Branch-Coverage ≥ 90 %, PIT ≥ 80 %, PR-Line-Coverage ≥ aktuellem main, Review. Z1–Z9 | CI und Reviewer | Tests, Reports und Review am PR-Stand | Bestehende CI | Technisch: `coverage.yml`, `coverage-gate.yml`, `gradle.yml` und Branch-Regeln. Organisatorisch: inhaltlicher Review |
+| G2 – main nach Release | Valides Tag, Commit ist Vorfahr von origin/main, gültiger Changelog, `check e2eTest pitest jar`, JAR-Spiel und bytegleiche Release-Downloads. Z8/Z9 | Release-Workflow, Entwickler kontrolliert Ergebnis | Release-Lauf, Artefakte und Smoke-Logs | Lokal umgesetzt | Technisch: Job `release` in `release.yml`. Organisatorisch: geprüften Commit taggen und G1-Nachweise zuordnen |
+| G3 – Release nach Staging | Eindeutiger Kandidat, SHA-256, gültige Zielwerte und Credentials, selektives Deployment, Versionsprobe binnen 120 s, Konsolenspiel binnen 30 s und Umgebungsprüfungen. Z10–Z12, Z16–Z17 | Deploy-Job, Betrieb kontrolliert | Receipt, Smoke-Log und JUnit-Report. Fehler sperren den neuen Zielstand | Lokal umgesetzt | Technisch: `deploy-staging` ruft `deploy.yml` auf. `apply`, `smoke`, WebSocket-Spiel, `environmentTest` und `record` |
+| G4 – Staging nach Prod | V1–V6, keine kritischen/hohen offenen Fehler, mittlere nur mit Ausnahme, Freigabe innerhalb 24 h, Rollback-Ziel geprüft, unveränderte Artefakte, G3-Prüfungen gegen Prod. Z10–Z17 | Tester/Betrieb verifizieren, PO und unabhängiger Reviewer entscheiden | Abnahmeprotokoll, Commit, Manifest, Konfigurationshash und Prod-Receipt | Workflow lokal, Environment-Schutz und Abnahmen offen | Technisch: `preflight`, Schutz des Environments `prod` und erneute Prüfung in `deploy.py`. Organisatorisch: fachliche und betriebliche Abnahme V2–V6 |
 
 **Vorhandene Auslöser:** `coverage.yml` führt bei Branch-Pushes und Pull Requests
 `check e2eTest pitest` aus. `gradle.yml` prüft bei Push auf main und PR auf main
@@ -465,10 +467,10 @@ ttyd/weitere Dienste und 128 MiB Reserve ergeben 512 MiB für Spielprozesse.
 Bei angenommenen 128 MiB RSS je Java-Prozess wären rechnerisch vier möglich;
 für die erste Freigabe werden vorsichtig drei angesetzt. Diese Werte sind
 Schätzungen und müssen auf der tatsächlichen Instanz gemessen werden.
-Ein geplantes `-Xmx64m` begrenzt nur den Java-Heap, nicht native Anteile und
-damit nicht den gesamten Prozessspeicher. Es ist noch nicht als Betriebsgrenze
-implementiert. CPU, Burst-Credits und Verbindungsverwaltung können früher
-begrenzen als RAM.
+Die Dienstdefinition setzt `-Xmx64m` für den Java-Heap und drei maximale
+ttyd-Verbindungen. Native JVM-Anteile zählen zusätzlich zum Heap.
+CPU, Burst-Credits und Verbindungsverwaltung können die effektive Kapazität
+früher begrenzen als RAM.
 
 ### 17.2 Werkzeug und Durchführung
 
@@ -485,7 +487,7 @@ Browser-Bedienbarkeit bleibt zusätzlich WEB-01–03 vorbehalten.
 1. In Staging die geplante Prod-Grösse, identische Laufzeit und Kandidaten-Artefakte installieren. Instanz, Konfiguration, Netzweg, freien RAM und CPU-Credits protokollieren. Keine parallele andere Abnahme und kein Lasttest auf Prod.
 2. Last in Schritten von null auf ein, zwei und drei gleichzeitig aktive Spiele erhöhen, je eine Minute pro Stufe; dann drei Spiele zehn Minuten halten. Nach einem Spiel eine neue Sitzung starten. Pro Sitzung feste legale Züge bis zum Ergebnis verwenden; aktives Verhalten mit dokumentierten Eingabepausen simulieren.
 3. Mindestens 100 Sitzungsstarts über Wiederholungen desselben Profils erfassen. Prompt-Latenzen und Erfolge zählen; parallel `MemAvailable`, Prozess-RSS/Anzahl, CPU, Credits, Dienstneustarts und Verbindungsfehler messen. Stufen-/Haltezeiten bei Wiederholungen beibehalten.
-4. Für CAP-02 bei drei belegten Plätzen eine vierte Sitzung anfordern: Ziel ist eine verständliche Kapazitätsmeldung bzw. definierte Abweisung, ohne andere Spiele zu beenden. Eine maximale Sitzungszahl und diese Abweisung müssen erst implementiert werden.
+4. Für CAP-02 bei drei belegten Plätzen eine vierte Sitzung anfordern. Prüfen, ob ttyd sie abweist und die bisherigen Spiele weiterlaufen. Die sichtbare Fehlermeldung und das Verhalten sind im Browser zu bestätigen.
 5. Bei OOM, Dienstneustart, weniger als 64 MiB verfügbarem RAM oder anhaltendem Fehleranteil über 5 % während 30 Sekunden sofort abbrechen. Schon ein unerwarteter Fehler bei maximal drei Spielen bedeutet «nicht bestanden», auch wenn die Schutz-Abbruchgrenze noch nicht erreicht ist.
 6. Freigabe nur bei erfülltem Zeit-/Stabilitätsziel, mindestens 128 MiB verfügbarem RAM während der Haltephase und bestandener Kapazitätsabweisung. Nach Ende müssen Prozesse/Sitzungen wieder auf den Ausgangsstand zurückkehren. Rohdaten, Schwellwerte und PASS/FAIL mit Manifest und Konfiguration ablegen.
 
@@ -497,3 +499,24 @@ verlässliche Hochrechnung auf Prod; Kapazität muss mit vergleichbarer Grösse
 erneut geprüft werden. Für Wachstum wären zuerst Messungen, dann gezielte
 Prozessbegrenzung, grössere Instanz oder mehrere Instanzen mit sauberer
 Sitzungszuordnung zu beurteilen.
+
+## 18. Umgebungsprüfungen und Abnahme auf Staging
+
+`./gradlew environmentTest` erhält `TARGET_ENVIRONMENT`, `FRONTEND_URL`
+und `CONSOLE_URL` aus dem gewählten Ziel. Der Task prüft Z16 und Z17 mit
+begrenzten Wartezeiten. In Staging erscheinen ENV-03/04 als übersprungen.
+Der Deployment-Workflow legt den Bericht nach dem Smoke-Test als Artefakt ab.
+
+Für jede fachliche Staging-Abnahme WEB-01–03 und UAT-01–02 auswählen.
+Diese Fälle belegen Spielende, Fehlerbehandlung, getrennte Sitzungen,
+Regeln und Bedienbarkeit im echten Browser. Bei geändertem Laufzeitaufbau
+zusätzlich OPS-02 prüfen. Die Suite ersetzt keine technischen Deploy-Gates.
+Abnahmeentscheid und Fallnachweise nach dem in der
+[Deployment-Anleitung](docs/deployment.md#abnahmeformat) beschriebenen Format
+ablegen. Durchführung, Fehlerbefunde und Dauer bleiben bis zu einem realen
+Staging-Lauf offen.
+
+Öffentliche HTTP-Prüfungen sehen beispielsweise nicht, welches IAM-Profil
+zugewiesen ist, ob getrennte States verwendet werden oder wie ein Restore
+funktioniert. Diese Anforderungen sind anhand des OpenTofu-Plans, der
+AWS-Konfiguration und eines protokollierten Wiederherstellungstests abzusichern.

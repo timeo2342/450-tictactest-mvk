@@ -1,0 +1,52 @@
+name: Application Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Explicit GitHub Release tag
+        type: string
+        required: true
+      target:
+        description: Target environment
+        type: choice
+        options: [staging, prod]
+        required: true
+      mode:
+        description: Redeploy to staging, promote to prod, or roll back prod
+        type: choice
+        options: [redeploy, promote, rollback]
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ inputs.tag }}
+      DEPLOY_TARGET: ${{ inputs.target }}
+      DEPLOY_MODE: ${{ inputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check release and staging acceptance before requesting Prod review
+        run: python3 scripts/cloud/deployment_preflight.py
+
+  deploy:
+    needs: preflight
+    uses: ./.github/workflows/deploy.yml
+    with:
+      target: ${{ inputs.target }}
+      tag: ${{ inputs.tag }}
+      mode: ${{ inputs.mode }}
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}

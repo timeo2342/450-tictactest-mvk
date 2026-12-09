@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TicTacTest</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="../../config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <p id="environment" class="environment" hidden></p>
+    <h1>TicTacTest</h1>
+    <p>Spiele drei gleiche Zeichen in eine Reihe. Wähle ein freies Feld von 0 bis 8 und drücke Enter.</p>
+    <pre aria-label="Feldnummern">0 | 1 | 2
+--+---+--
+3 | 4 | 5
+--+---+--
+6 | 7 | 8</pre>
+    <button id="new-game" type="button" disabled>Neues Spiel</button>
+    <p id="status" role="status">Die Spielkonsole wird geladen …</p>
+    <iframe id="console" title="TicTacTest Spielkonsole" hidden></iframe>
+    <p class="versions"><span id="frontend-version"></span> <span id="backend-version"></span></p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,9 @@
+settings = {
+  aws_region       = "eu-central-1"
+  project          = "tictactest"
+  instance_type    = "t3.micro"
+  instance_profile = "LabInstanceProfile"
+  console_hostname = "console.example.org"
+  ttyd_sha256      = "SHA256_OF_TTYD_1.7.7_LINUX_X86_64"
+  caddy_sha256     = "94391dfefe1f278ac8f387ab86162f0e88d87ff97df367f360e51e3cda3df56f"
+}

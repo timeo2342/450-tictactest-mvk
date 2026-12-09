@@ -103,8 +103,9 @@ Veröffentlichte JARs: https://github.com/timeo2342/450-tictactest-mvk/releases
 Das [Umgebungskonzept](docs/environments.md) beschreibt Dev, Staging und Prod,
 die Umgebungsmatrix sowie Versionswechsel, Hotfix und Rollback. Die zusätzlichen
 Tests und Freigabekriterien stehen im [Testkonzept](TESTKONZEPT.md#11-tests-je-umgebung).
-Cloud-Umgebungen, Browser-Konsole und Deployment-Gates sind dort ausdrücklich
-als geplant gekennzeichnet; diese Dokumente bestätigen kein ausgeführtes Deployment.
+OpenTofu und GitHub Actions für Staging und Prod sind in der
+[Deployment-Anleitung](docs/deployment.md) beschrieben. Dort stehen auch die
+Voraussetzungen für die Einrichtung und die noch offenen Abnahmenachweise.
 
 ## CI-Gates
 

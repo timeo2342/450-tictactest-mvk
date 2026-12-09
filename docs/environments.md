@@ -1,20 +1,20 @@
 # Umgebungskonzept – TicTacTest
 
-Version **1.0**, Stand **02.12.2026**, Verantwortung: **Timeo Lutz**.
+Version **1.1**, Stand **09.12.2026**, Verantwortung: **Timeo Lutz**.
 
 Grundlage: Auftrag 324-1 «Umgebungen», ergänzt um die Abhängigkeiten aus den Web-Konsolen-Aufträgen und 324-2. Testziele, messbare Gates und Freigaben stehen im [Testkonzept](../TESTKONZEPT.md#11-tests-je-umgebung). Dieses Dokument beschreibt das Konzept; es bestätigt kein ausgeführtes Deployment.
 
 ## 1. Ausgangslage und Geltungsbereich
 
-| Bestandteil | Nachweisbarer lokaler Stand | Geplante Erweiterung |
+| Bestandteil | Lokaler Stand | Noch nachzuweisen |
 | --- | --- | --- |
-| Entwicklung | Java 25, Gradle, Konsolenspiel, lokale Tests und DevContainer vorhanden | Browser-Konsole zusätzlich lokal betreiben |
-| CI und Release | Workflows für Tests, Coverage, Mutationstests und versioniertes Release-JAR vorhanden | Frontend-Archiv, Komponentenmanifest und Deployment ergänzen |
-| IaC | Grundgerüst für eine EC2-Instanz liegt separat als lokaler Entwurf vor | Grundlage fertigstellen, Web-Infrastruktur aufbauen, danach als Staging übernehmen |
-| Browser und Cloud | Kein Browser-Frontend, ttyd-Dienst oder Cloud-Deployment im aktuellen Repository umgesetzt | Staging mit EC2, stabiler Adresse und S3-Frontend; getrennte Produktion |
-| Promotion | Keine implementierten Staging-/Prod-Jobs oder Freigaben | Dieselben geprüften Release-Artefakte von Staging nach Prod übernehmen |
+| Entwicklung | Java 25, Gradle, Konsolenspiel, DevContainer und statisches Frontend | Bedienung im Browser gegen das installierte Release belegen |
+| CI und Release | Release-Workflow baut JAR, Frontend-ZIP und Manifest | Automatisches Staging-Deployment für ein neues Tag belegen |
+| IaC | Gemeinsames OpenTofu-Modul, zwei Roots und getrennte lokale States vorbereitet | AWS-Plan, Übernahme einer bestehenden Instanz und Isolation belegen |
+| Browser und Cloud | EC2 mit ttyd/Caddy, Elastic IP und S3-Konfiguration je Root | Erreichbarkeit und Neustart im Learner Lab belegen |
+| Promotion | Selektives Deployment, Umgebungsprüfungen und Freigabeprüfung implementiert | GitHub Environments konfigurieren. Abnahmen, Promotion, Hotfix und Rollback belegen |
 
-**Statusregel:** Die bestehende Konsolen-CI ist IST. Alle folgenden Cloud-Ressourcen, Betriebsregeln, Szenarien und zusätzlichen Tests sind SOLL, sofern sie nicht ausdrücklich als vorhanden bezeichnet sind. Die Beispieltags `v1.2.0` bis `v1.4.0` sind fiktiv. Es wurden dafür keine Releases erstellt.
+Die Matrix beschreibt den vorgesehenen Betrieb. Die Infrastruktur und Workflows sind im Learner Lab und auf GitHub zu überprüfen. Die Versionsszenarien sind Beispiele. Konkrete Einrichtung und Nachweise stehen in der [Deployment-Anleitung](deployment.md).
 
 ## 2. Warum mehrere Umgebungen?
 
@@ -93,13 +93,13 @@ Staging und Prod sollen denselben Infrastrukturbaustein, dieselben Laufzeitversi
 
 Unterschiedlich sind Namen, URLs, Bucket, IP, State, Zugriffsrechte, Logzugang und Freigabe. Artefakte enthalten keine fest verdrahtete Umgebungsadresse. `config.js` wird aus den jeweiligen Infrastruktur-Outputs erzeugt und bei Frontend-Updates erhalten. Darin stehen nur öffentliche Einstellungen, niemals AWS-Zugangsdaten.
 
-Vor Änderungen werden Umgebung, AWS-Account/Region, State und Ziel-URLs angezeigt und gegen die gewählte Umgebung geprüft. Ein Staging-Auftrag darf keine Prod-Variablen erhalten. Eindeutige Ressourcennamen und AWS-Tags ergänzen diesen Schutz; sie ersetzen keine Rechteprüfung. Gleiche Variablennamen in getrennten GitHub Environments vermeiden Sonderfälle. Diese Environments und Prüfungen sind noch einzurichten.
+Der Deployment-Job prüft AWS-Account, Zielumgebung und Ressourcentags. Für beide Ziele gelten dieselben Variablennamen. Die benannten GitHub Environments und ihre Zielwerte werden vor dem Live-Test eingerichtet.
 
 ## 5. Artefakte und selektives Deployment
 
 **Einmal bauen, mehrfach deployen:** CI erstellt beim Release das JAR und künftig das Frontend-Archiv. In Staging und Prod werden diese unverändert heruntergeladen, anhand ihrer SHA-256-Prüfsummen geprüft und installiert. Kein neuer Build bei Promotion oder Rollback. Anwendungsreleases führen kein `tofu apply` aus.
 
-Ein geplantes Release-Manifest nennt Kandidaten-Tag, Quellcommit, Backend-Artefakt mit Quellrelease und Prüfsumme sowie Frontend-Artefakt mit Quellrelease und Prüfsumme. Unveränderte Komponenten dürfen auf ihr vorheriges Artefakt verweisen. Die angezeigten Komponenten-Versionen müssen daher zum Manifest passen, nicht pauschal beide zum jüngsten Kandidatentag. Konfiguration wird separat mit einer Prüfsumme erfasst.
+Das Release-Manifest enthält Tag, Quellcommit und Prüfsummen der veröffentlichten Dateien. Die Staging-Receipt hält die tatsächlich geprüften Komponenten mit ihrem Quelltag fest, denn Staging kann frühere Dateien weiterverwenden. Prod übernimmt genau diesen Komponentenstand. Der Konfigurationsstand hat eine eigene Prüfsumme.
 
 **Vergleichsregel:** Jede Umgebung führt ihren eigenen letzten erfolgreich installierten Komponentenstand. Der Kandidat wird mit diesem Stand verglichen, nicht bloss mit dem vorher veröffentlichten Tag oder dem letzten Commit. Backend, Frontend sowie gemeinsame Laufzeit-/Build-/Deployment-Dateien werden getrennt bewertet. Gemeinsame Änderungen erzwingen die betroffenen Prüfungen; eine reine Dokumentationsänderung benötigt keinen Dienstneustart.
 
@@ -119,7 +119,7 @@ flowchart LR
 
 Die Kriterien und Zuständigkeiten für **G1–G4** sind verbindlich im [Testkonzept, Abschnitt 13](../TESTKONZEPT.md#13-quality-gates) beschrieben. Ein normaler Push auf `main` darf kein Cloud-Deployment auslösen. Die vorhandene GitHub-Pages-Veröffentlichung ist lediglich die Coverage-Zeitreihe, kein Anwendungsdeployment.
 
-Ein Release erhält eine nachvollziehbare Kennzeichnung: bereit für Staging, in Prüfung, abgelehnt oder für Prod freigegeben. Eine Freigabe gilt nur für das bezeichnete Komponentenmanifest und die geprüfte Zielkonfiguration. Neue Version oder relevante Konfigurationsänderung verlangt erneute Prüfung. Die geplante automatische Release-Auslieferung nach Staging darf eine Prod-Freigabe nicht vorwegnehmen.
+Ein Release erhält eine nachvollziehbare Kennzeichnung: bereit für Staging, in Prüfung, abgelehnt oder für Prod freigegeben. Eine Freigabe gilt nur für die bezeichneten Komponenten und die geprüfte Zielkonfiguration. Bei einer neuen Version oder relevanten Konfigurationsänderung werden die betroffenen Kriterien erneut geprüft.
 
 ## 7. Versionsszenarien
 
@@ -198,7 +198,7 @@ Rollback ist schneller, wenn eine bekannte, kompatible Version verfügbar ist. E
 | Ein Root mit Workspaces | Gleicher Code und separate States möglich | Aktiver Workspace ist leicht zu übersehen; allein keine Zugriffs- oder Ressourcenisolation |
 | Gemeinsames Modul, getrennte Roots `infra/envs/staging` und `infra/envs/prod` | Gemeinsamer Ressourcencode, ausdrückliche Zielverzeichnisse und eigene States | Etwas mehr Struktur; für dieses Projekt gewählt |
 
-Diese Struktur ist noch nicht implementiert. Jede Umgebung soll eigene Namen, Bucket, IP, Security Group und State besitzen; dieselbe modulare Definition verhindert kopierten Ressourcencode. States und Sicherungen gehören in einen privaten, geschützten Speicher mit Verschlüsselung und gegenläufig abgesicherten Schreibzugriffen. Vor einem Remote-Backend sind dessen im Lab verfügbare Sperr- und Berechtigungsmöglichkeiten zu prüfen. Keine State-Datei, private Schlüssel oder Zugangsdaten in Git bzw. im öffentlichen Frontend-Bucket.
+Das gemeinsame Modul und die getrennten Roots definieren eigene Namen, Buckets, IPs und Security Groups. Die Roots verwenden vorerst getrennte lokale States. States und Backups gehören in einen geschützten Speicher. Bei einem späteren Remote-Backend sind eigene Backend-Keys und Zugriffsschutz erforderlich.
 
 Falls schon bestehende Ressourcen später in den Staging-Root übernommen werden: zuerst Identitäten/Outputs und State sichern, dann Backend und Adressen kontrolliert migrieren (`moved` oder gezieltes `state mv`, passend zur tatsächlich eingesetzten OpenTofu-Version), abschliessend Plan prüfen. Kein `apply`, solange ein unbeabsichtigtes Löschen/Ersetzen von EC2, IP oder Bucket angezeigt wird. Eine Umbenennung der Codeadresse darf nicht versehentlich neue Cloud-Ressourcen erzeugen.
 
@@ -212,7 +212,7 @@ Lab-Zugangsdaten laufen ab und werden nur als geschützte Zugangsdaten hinterleg
 - Unverändertes Release-JAR lokal über ttyd spielen: eigener Java-Prozess je Sitzung, ausschliesslich Spielstart, keine Shell; separates statisches Frontend mit Runtime-Konfiguration und Komponenten-Versionen.
 - Zunächst eine funktionierende Cloud-Umgebung von Hand aufbauen; zwei Artefaktversionen ohne Infrastruktur-Neuaufbau wechseln und Neustart prüfen.
 - Diese Umgebung kontrolliert als Staging übernehmen, Prod getrennt aufbauen und Ressourcen-/State-Isolation nachweisen.
-- Release-Assets und Komponentenmanifest ergänzen; gezielte Deployments, HTTP-Prüfungen, Fehlerbehandlung und umgebungsspezifischen letzten Erfolgsstand implementieren.
+- Selektive Deployments, HTTP-Prüfungen und Fehlerbehandlung anhand der [Deployment-Nachweise](deployment.md#4-nachweise-für-die-praktische-abgabe) belegen.
 - GitHub Environments, notwendige Berechtigungen, HTTPS, Protokollablage und G3/G4 einrichten. Vier Änderungsfälle nachweisen: nur Backend, nur Frontend, beides, `main` ohne Release.
 - Testplan ausführen, Ergebnisse je Version ablegen; Partnervergleich, Review und fachliche Freigabe dokumentieren. Die vorliegende Konzeptfassung allein ersetzt diese Nachweise nicht.
 

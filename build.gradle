@@ -25,6 +25,25 @@ application {
 	mainClass = 'ch.bbw.m450.tictactoe.TicTacToeMain'
 }
 
+sourceSets {
+	environmentTest
+}
+
+configurations {
+	environmentTestImplementation.extendsFrom testImplementation
+	environmentTestRuntimeOnly.extendsFrom testRuntimeOnly
+}
+
+tasks.register('environmentTest', Test) {
+	description = 'Checks the configured Staging or Prod environment without changing it.'
+	group = 'verification'
+	testClassesDirs = sourceSets.environmentTest.output.classesDirs
+	classpath = sourceSets.environmentTest.runtimeClasspath
+	useJUnitPlatform()
+	timeout = java.time.Duration.ofMinutes(2)
+	outputs.upToDateWhen { false }
+}
+
 tasks.named('run', JavaExec) {
 	standardInput = System.in
 }
@@ -90,7 +109,7 @@ jacoco {
 jacocoTestReport {
 	// Der Report braucht die Testergebnisse.
 	dependsOn test, e2eTest
-	executionData tasks.withType(Test)
+	executionData tasks.named('test').get(), e2eTest.get()
 	reports {
 		html.required = true   // HTML-Report (für Artifact / Ansicht)
 		xml.required = true    // XML-Report (für spätere Auswertung / Coverage-Gate)
@@ -100,7 +119,7 @@ jacocoTestReport {
 
 jacocoTestCoverageVerification {
 	dependsOn test, e2eTest
-	executionData tasks.withType(Test)
+	executionData tasks.named('test').get(), e2eTest.get()
 	violationRules {
 		rule {
 			limit {
