@@ -1,0 +1,21 @@
+{
+  "tag": "v0.0.0",
+  "decision": "draft",
+  "approved_at": "REPLACE-WITH-UTC-TIMESTAMP",
+  "author": "REPLACE",
+  "reviewer": "REPLACE",
+  "product_owner": "REPLACE",
+  "staging_run_id": "REPLACE",
+  "manifest_sha256": "REPLACE",
+  "staging_receipt_sha256": "REPLACE",
+  "prod_config_sha256": "REPLACE",
+  "rollback_target": "REPLACE-WITH-APPROVED-VERSION-OR-MAINTENANCE-FOR-FIRST-PROD",
+  "passed": [
+    "V1",
+    "V2",
+    "V3",
+    "V4",
+    "V5",
+    "V6"
+  ]
+}

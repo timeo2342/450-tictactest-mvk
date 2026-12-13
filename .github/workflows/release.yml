@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 defaults:
   run:
@@ -70,6 +71,14 @@ jobs:
       run: |
         ./scripts/Prepare-Release.ps1 -Tag $env:RELEASE_TAG -Commit $env:RELEASE_COMMIT
 
+    - name: Package frontend and checksummed release manifest
+      env:
+        RELEASE_TAG: ${{ github.ref_name }}
+        RELEASE_COMMIT: ${{ steps.version.outputs.commit }}
+      run: |
+        python3 -m unittest discover -s scripts/cloud -p 'test_*.py'
+        python3 scripts/cloud/release_assets.py "$RELEASE_TAG" "$RELEASE_COMMIT"
+
     - name: Publish GitHub Release
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -77,6 +86,7 @@ jobs:
         RELEASE_VERSION: ${{ steps.version.outputs.version }}
       run: |
         gh release create "$RELEASE_TAG" "build/libs/tictactest-$RELEASE_VERSION.jar" \
+          "build/frontend-$RELEASE_VERSION.zip" build/release-manifest.json \
           --verify-tag --title "TicTacTest $RELEASE_TAG" --notes-file build/release-notes.md
 
     - name: Download and run the published artifact
@@ -85,8 +95,11 @@ jobs:
         RELEASE_TAG: ${{ github.ref_name }}
         RELEASE_VERSION: ${{ steps.version.outputs.version }}
       run: |
-        gh release download "$RELEASE_TAG" --pattern "tictactest-$RELEASE_VERSION.jar" --dir build/downloaded
+        gh release download "$RELEASE_TAG" --pattern "tictactest-$RELEASE_VERSION.jar" \
+          --pattern "frontend-$RELEASE_VERSION.zip" --pattern release-manifest.json --dir build/downloaded
         cmp "build/libs/tictactest-$RELEASE_VERSION.jar" "build/downloaded/tictactest-$RELEASE_VERSION.jar"
+        cmp "build/frontend-$RELEASE_VERSION.zip" "build/downloaded/frontend-$RELEASE_VERSION.zip"
+        cmp build/release-manifest.json build/downloaded/release-manifest.json
         printf '0\n2\n4\n6\n' | java -jar "build/downloaded/tictactest-$RELEASE_VERSION.jar" | tee build/release-smoke.txt
         grep -F 'the winner is: CROSS' build/release-smoke.txt
 
@@ -99,3 +112,16 @@ jobs:
           build/reports/
           build/test-results/
           build/*smoke.txt
+          build/release-manifest.json
+
+  deploy-staging:
+    needs: release
+    uses: ./.github/workflows/deploy.yml
+    with:
+      target: staging
+      tag: ${{ github.ref_name }}
+      mode: release
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<title>TicTacTest</title>
+<p id="status">TicTacTest wird geladen …</p>
+<script>
+fetch('./version.json', { cache: 'no-store' })
+  .then(response => {
+    if (!response.ok) throw new Error();
+    return response.json();
+  })
+  .then(release => {
+    if (!/^[0-9a-f]{64}$/.test(release.sha256)) throw new Error();
+    window.location.replace('./site/' + release.sha256 + '/index.html');
+  })
+  .catch(() => {
+    document.querySelector('#status').textContent = 'TicTacTest ist zurzeit nicht verfügbar.';
+  });
+</script>
+</html>

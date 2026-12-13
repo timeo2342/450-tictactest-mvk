@@ -20,3 +20,20 @@ node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# OpenTofu: lokale Provider, State, Variablenwerte, Pläne und Schlüssel.
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+crash.log
+crash.*.log
+*.pem
+*.key
+*.pub
+!**/.terraform.lock.hcl
+
+deployment-output/
+__pycache__/
