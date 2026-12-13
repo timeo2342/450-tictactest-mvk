@@ -4,8 +4,8 @@ output "deployment_variables" {
     AWS_ACCOUNT_ID     = data.aws_caller_identity.current.account_id
     AWS_REGION         = var.settings.aws_region
     INSTANCE_ID        = aws_instance.server.id
-    SITE_BUCKET        = aws_s3_bucket.frontend.id
-    DELIVERY_BUCKET    = aws_s3_bucket.deployment.id
+    SITE_BUCKET        = data.aws_s3_bucket.frontend.id
+    DELIVERY_BUCKET    = data.aws_s3_bucket.deployment.id
     FRONTEND_URL       = local.frontend_url
     CONSOLE_URL        = local.console_url
     CONFIG_REVISION = sha256(jsonencode({

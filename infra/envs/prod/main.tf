@@ -14,7 +14,7 @@ variable "settings" {
 }
 
 provider "aws" {
-  region = lookup(var.settings, "aws_region", "eu-central-1")
+  region = lookup(var.settings, "aws_region", "us-east-1")
   default_tags {
     tags = {
       Project     = lookup(var.settings, "project", "tictactest")
