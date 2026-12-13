@@ -147,7 +147,11 @@ def get_manifest(repo, tag, folder):
 
 
 def check_release_commit(tag, commit):
-    resolved = command("git", "rev-parse", f"refs/tags/{tag}^{{commit}}").decode().strip()
+    valid_tag(tag)
+    fetched_tag = f"refs/tictactest/releases/{tag}"
+    command("git", "fetch", "--no-tags", "origin",
+            "refs/heads/main:refs/remotes/origin/main", f"refs/tags/{tag}:{fetched_tag}")
+    resolved = command("git", "rev-parse", f"{fetched_tag}^{{commit}}").decode().strip()
     if resolved != commit:
         raise ValueError("Release manifest commit does not match Git tag")
     command("git", "merge-base", "--is-ancestor", commit, "origin/main")
@@ -305,7 +309,6 @@ def apply(args, config, plan_path):
     bucket = config["DELIVERY_BUCKET"]
     config_hash(config)
     validate_target(args.target, config)
-    command("git", "fetch", "origin", "main", "--tags")
     with tempfile.TemporaryDirectory() as directory:
         folder = Path(directory)
         manifest, manifest_sha = get_manifest(repo, args.tag, folder / "candidate")
