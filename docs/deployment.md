@@ -11,6 +11,8 @@ Stand: lokale Umsetzung von 324-2 und 324-3. Die vorhandene Infrastruktur unter 
 
 Beide Roots verwenden dasselbe Modul mit Amazon Linux 2023 x86_64, Corretto 25, ttyd und Caddy. ttyd bindet nur lokal, startet pro Verbindung das unveränderte JAR und läuft ohne Root-Rechte. Caddy stellt den Browserzugang und den Versionsendpunkt bereit. Für HTTPS nutzt das Frontend die regionale S3-Objektadresse mit `/index.html`. Die Konsole verwendet einen eigenen DNS-Namen oder direkt die Elastic IP. Im IP-Modus nutzt Caddy das [Let's-Encrypt-Profil für kurzlebige IP-Zertifikate](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability). Für die Erneuerung muss die Instanz rechtzeitig erreichbar sein.
 
+Bei direkten IP-Aufrufen können Clients den TLS-Servernamen weglassen. Caddy verwendet im IP-Modus die Elastic IP als Standard-SNI, damit es das passende öffentliche Zertifikat auswählt.
+
 Der Delivery-Bucket bleibt privat. Das Instanzprofil `LabInstanceProfile` muss den SSM-Agenten registrieren und das gezielte Lesen der bereitgestellten JAR-Datei erlauben. Der Deployment-Zugang braucht STS, EC2-/S3-Tag-Lesezugriff, das Schreiben der benötigten S3-Objekte sowie SSM Run Command für die passenden Instanzen. Prüfe diese Rechte im Lab und ändere bei fehlenden Berechtigungen das Zielkonzept mit dem Projektverantwortlichen. Gemeinsame Lab-Zugangsdaten sind eine Grenze der Rechteisolierung. Die Roots, Zielprüfung und Tags trennen Deployments; sie ersetzen getrennte produktive IAM-Zugänge nicht.
 
 ### Frische Umgebung aufbauen

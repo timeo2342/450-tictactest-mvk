@@ -24,6 +24,9 @@ printf '%s\n' '${environment}' > /etc/tictactest/environment
 cat > /etc/tictactest/Caddyfile <<'EOF'
 {
   admin off
+%{ if ip_tls ~}
+  default_sni ${trimprefix(address, "https://")}
+%{ endif ~}
 }
 ${address} {
 %{ if ip_tls ~}
