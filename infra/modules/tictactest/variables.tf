@@ -15,6 +15,7 @@ variable "settings" {
     ami_id              = optional(string)
     subnet_id           = optional(string)
     console_hostname    = optional(string, "")
+    public_ip_tls       = optional(bool, false)
     ssh_cidr            = optional(string)
     ssh_public_key_path = optional(string)
     legacy_prefix       = optional(string)

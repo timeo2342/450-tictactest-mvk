@@ -47,11 +47,14 @@ locals {
   prefix       = coalesce(var.settings.legacy_prefix, local.name)
   is_prod      = var.environment == "prod"
   ssh          = !local.is_prod && var.settings.ssh_cidr != null
-  tls          = var.settings.console_hostname != ""
+  ip_tls       = var.settings.console_hostname == "" && var.settings.public_ip_tls
+  tls          = var.settings.console_hostname != "" || local.ip_tls
+  console_host = coalesce(var.settings.console_hostname, aws_eip.console.public_ip)
   frontend_url = local.tls ? "https://${aws_s3_bucket.frontend.bucket_regional_domain_name}/index.html" : "http://${aws_s3_bucket_website_configuration.frontend.website_endpoint}/"
-  console_url  = local.tls ? "https://${var.settings.console_hostname}/" : "http://${aws_eip.console.public_ip}/"
+  console_url  = "${local.tls ? "https" : "http"}://${local.console_host}/"
   bootstrap = templatefile("${path.module}/bootstrap.sh.tftpl", {
-    address         = local.tls ? var.settings.console_hostname : ":80"
+    address         = local.tls ? "https://${local.console_host}" : ":80"
+    ip_tls          = local.ip_tls
     frontend_origin = regex("^https?://[^/]+", local.frontend_url)
     ttyd_sha256     = var.settings.ttyd_sha256
     caddy_sha256    = var.settings.caddy_sha256
@@ -123,7 +126,7 @@ resource "aws_instance" "server" {
   lifecycle {
     precondition {
       condition     = !local.is_prod || (local.tls && var.settings.ssh_cidr == null && var.settings.legacy_prefix == null)
-      error_message = "Prod needs a console DNS hostname for HTTPS and must not have SSH or legacy resources."
+      error_message = "Prod needs a console DNS hostname or public_ip_tls and must not have SSH or legacy resources."
     }
   }
 }

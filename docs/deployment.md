@@ -7,18 +7,18 @@ Stand: lokale Umsetzung von 324-2 und 324-3. Die vorhandene Infrastruktur unter 
 | Ziel | OpenTofu-Root | Zugriff | Daten |
 | --- | --- | --- | --- |
 | staging | `infra/envs/staging` | Optional SSH aus genau einer IPv4 `/32`, ansonsten SSM; HTTP als Lab-Prototyp oder HTTPS über einen DNS-Namen | Eigene EC2, Elastic IP, Website-Bucket, privater Delivery-Bucket und eigener State |
-| prod | `infra/envs/prod` | SSM, keine eingehende SSH-Regel, HTTPS mit eigenem DNS-Namen | Getrennte Ressourcen, eigener State, S3-Versionierung und EC2-Löschschutz |
+| prod | `infra/envs/prod` | SSM, keine eingehende SSH-Regel, HTTPS über DNS oder Elastic IP | Getrennte Ressourcen, eigener State, S3-Versionierung und EC2-Löschschutz |
 
-Beide Roots verwenden dasselbe Modul mit Amazon Linux 2023 x86_64, Corretto 25, ttyd und Caddy. ttyd bindet nur lokal, startet pro Verbindung das unveränderte JAR und läuft ohne Root-Rechte. Caddy stellt den Browserzugang und den Versionsendpunkt bereit. Das Frontend liegt in S3. Für HTTPS wird die regionale S3-Objektadresse mit `/index.html` verwendet und Caddy stellt das Zertifikat der Konsole aus, sobald der eigene DNS-Name auf die Elastic IP zeigt. Der S3-Website-Endpunkt selbst unterstützt nur HTTP.
+Beide Roots verwenden dasselbe Modul mit Amazon Linux 2023 x86_64, Corretto 25, ttyd und Caddy. ttyd bindet nur lokal, startet pro Verbindung das unveränderte JAR und läuft ohne Root-Rechte. Caddy stellt den Browserzugang und den Versionsendpunkt bereit. Für HTTPS nutzt das Frontend die regionale S3-Objektadresse mit `/index.html`. Die Konsole verwendet einen eigenen DNS-Namen oder direkt die Elastic IP. Im IP-Modus nutzt Caddy das [Let's-Encrypt-Profil für kurzlebige IP-Zertifikate](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability). Für die Erneuerung muss die Instanz rechtzeitig erreichbar sein.
 
 Der Delivery-Bucket bleibt privat. Das Instanzprofil `LabInstanceProfile` muss den SSM-Agenten registrieren und das gezielte Lesen der bereitgestellten JAR-Datei erlauben. Der Deployment-Zugang braucht STS, EC2-/S3-Tag-Lesezugriff, das Schreiben der benötigten S3-Objekte sowie SSM Run Command für die passenden Instanzen. Prüfe diese Rechte im Lab und ändere bei fehlenden Berechtigungen das Zielkonzept mit dem Projektverantwortlichen. Gemeinsame Lab-Zugangsdaten sind eine Grenze der Rechteisolierung. Die Roots, Zielprüfung und Tags trennen Deployments; sie ersetzen getrennte produktive IAM-Zugänge nicht.
 
 ### Frische Umgebung aufbauen
 
 1. Lab starten, AWS CLI und OpenTofu bereitstellen, temporäre Credentials in der lokalen Shell laden und `aws sts get-caller-identity` prüfen. Keine Session-Daten in die Variablendatei schreiben.
-2. Je Root `terraform.tfvars.example` als `terraform.tfvars` kopieren. Die Prüfsumme für `ttyd.x86_64` aus der [offiziellen SHA256SUMS-Datei](https://github.com/tsl0922/ttyd/releases/download/1.7.7/SHA256SUMS) einsetzen. Für Prod einen kontrollierten DNS-Namen angeben. Für Produktionsnähe dieselbe explizite `ami_id` und nach Möglichkeit auch für Staging einen HTTPS-Namen verwenden.
+2. Je Root `terraform.tfvars.example` als `terraform.tfvars` kopieren. Die Beispiele enthalten die offiziellen Prüfsummen für ttyd und Caddy. Prod verwendet standardmässig `public_ip_tls = true` und benötigt damit keine eigene Domain. Alternativ `console_hostname` setzen. Für Produktionsnähe dieselbe explizite `ami_id` und auch für Staging HTTPS verwenden.
 3. Pro Ziel `init`, `validate` und `plan` ausführen. Ziel, Region, AWS-Account, Ressourcen und erwartete Änderungen prüfen. Die Root-Verzeichnisse getrennt halten und vor State-Änderungen Backups ausserhalb von Git sichern.
-4. Den geprüften Plan anwenden. Bei HTTPS den A-Record der Konsole auf `public_ip` setzen und das Zertifikat abwarten. Per `aws ssm describe-instance-information` und Cloud-Init-Log prüfen, ob die Instanz bereit ist.
+4. Den geprüften Plan anwenden. Mit eigenem DNS-Namen dessen A-Record auf `public_ip` setzen. HTTPS benötigt ein öffentlich gültiges Zertifikat. Per `aws ssm describe-instance-information` und Cloud-Init-Log prüfen, ob die Instanz bereit ist.
 5. Die Outputs je Ziel nach GitHub übernehmen. Der Browser meldet bis zum ersten Release, dass TicTacTest noch nicht verfügbar ist.
 
 ```bash

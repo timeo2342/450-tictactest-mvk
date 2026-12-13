@@ -26,6 +26,15 @@ cat > /etc/tictactest/Caddyfile <<'EOF'
   admin off
 }
 ${address} {
+%{ if ip_tls ~}
+  tls {
+    issuer acme {
+      dir https://acme-v02.api.letsencrypt.org/directory
+      profile shortlived
+      disable_tlsalpn_challenge
+    }
+  }
+%{ endif ~}
   @version path /version.json
   @runtime path /environment.json
   handle @runtime {
@@ -51,9 +60,9 @@ ${address} {
       -Server
     }
     reverse_proxy 127.0.0.1:7681
-    handle_errors {
-      respond "Die Web-Konsole ist zurzeit nicht verfügbar." 503
-    }
+  }
+  handle_errors {
+    respond "Die Web-Konsole ist zurzeit nicht verfügbar." 503
   }
 }
 EOF

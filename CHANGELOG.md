@@ -3,6 +3,19 @@
 Benutzerrelevante Aenderungen der Anwendung. DevContainer-Versionen werden
 unabhaengig davon verwaltet. Ein Eintrag allein veroeffentlicht keinen Release.
 
+## [1.1.0] - 2026-12-13
+
+### Added
+- Statisches Frontend mit spielbarer Web-Konsole und Anzeige der Komponenten-Versionen.
+- Getrennte OpenTofu-Umgebungen fuer Staging und Prod.
+- Selektive Release-Deployments, automatische Umgebungspruefungen und ein Freigabeschritt fuer Prod.
+
+### Changed
+- GitHub Releases enthalten neben dem JAR das Frontend-Archiv und ein Manifest mit Pruefsummen.
+
+### Fixed
+- Keine.
+
 ## [1.0.5] - 2026-10-18
 
 ### Added

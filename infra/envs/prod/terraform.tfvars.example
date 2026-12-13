@@ -3,7 +3,7 @@ settings = {
   project          = "tictactest"
   instance_type    = "t3.micro"
   instance_profile = "LabInstanceProfile"
-  console_hostname = "console.example.org"
-  ttyd_sha256      = "SHA256_OF_TTYD_1.7.7_LINUX_X86_64"
+  public_ip_tls    = true
+  ttyd_sha256      = "8a217c968aba172e0dbf3f34447218dc015bc4d5e59bf51db2f2cd12b7be4f55"
   caddy_sha256     = "94391dfefe1f278ac8f387ab86162f0e88d87ff97df367f360e51e3cda3df56f"
 }
