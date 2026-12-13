@@ -8,7 +8,7 @@ variable "environment" {
 
 variable "settings" {
   type = object({
-    aws_region          = optional(string, "eu-central-1")
+    aws_region          = optional(string, "us-east-1")
     project             = optional(string, "tictactest")
     instance_type       = optional(string, "t3.micro")
     instance_profile    = optional(string, "LabInstanceProfile")

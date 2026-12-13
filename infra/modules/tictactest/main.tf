@@ -50,7 +50,7 @@ locals {
   ip_tls       = var.settings.console_hostname == "" && var.settings.public_ip_tls
   tls          = var.settings.console_hostname != "" || local.ip_tls
   console_host = coalesce(var.settings.console_hostname, aws_eip.console.public_ip)
-  frontend_url = local.tls ? "https://${aws_s3_bucket.frontend.bucket_regional_domain_name}/index.html" : "http://${aws_s3_bucket_website_configuration.frontend.website_endpoint}/"
+  frontend_url = local.tls ? "https://${data.aws_s3_bucket.frontend.bucket_regional_domain_name}/index.html" : "http://${aws_s3_bucket_website_configuration.frontend.website_endpoint}/"
   console_url  = "${local.tls ? "https" : "http"}://${local.console_host}/"
   bootstrap = templatefile("${path.module}/bootstrap.sh.tftpl", {
     address         = local.tls ? "https://${local.console_host}" : ":80"
@@ -141,13 +141,25 @@ resource "aws_eip_association" "console" {
   allocation_id = aws_eip.console.id
 }
 
-resource "aws_s3_bucket" "frontend" {
-  bucket        = "${local.name}-${data.aws_caller_identity.current.account_id}-site"
-  force_destroy = !local.is_prod
+removed {
+  from = aws_s3_bucket.frontend
+  lifecycle {
+    destroy = false
+  }
+}
+
+data "aws_s3_bucket" "frontend" {
+  bucket = "${local.name}-${data.aws_caller_identity.current.account_id}-site"
+  lifecycle {
+    postcondition {
+      condition     = self.bucket_region == var.settings.aws_region
+      error_message = "The frontend bucket must be in the deployment region."
+    }
+  }
 }
 
 resource "aws_s3_bucket_public_access_block" "frontend" {
-  bucket                  = aws_s3_bucket.frontend.id
+  bucket                  = data.aws_s3_bucket.frontend.id
   block_public_acls       = true
   ignore_public_acls      = true
   block_public_policy     = false
@@ -155,21 +167,21 @@ resource "aws_s3_bucket_public_access_block" "frontend" {
 }
 
 resource "aws_s3_bucket_website_configuration" "frontend" {
-  bucket = aws_s3_bucket.frontend.id
+  bucket = data.aws_s3_bucket.frontend.id
   index_document {
     suffix = "index.html"
   }
 }
 
 resource "aws_s3_bucket_versioning" "frontend" {
-  bucket = aws_s3_bucket.frontend.id
+  bucket = data.aws_s3_bucket.frontend.id
   versioning_configuration {
     status = "Enabled"
   }
 }
 
 resource "aws_s3_bucket_policy" "frontend" {
-  bucket = aws_s3_bucket.frontend.id
+  bucket = data.aws_s3_bucket.frontend.id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [merge({
@@ -177,14 +189,14 @@ resource "aws_s3_bucket_policy" "frontend" {
       Principal = "*"
       Action    = "s3:GetObject"
       Resource = [for key in ["index.html", "config.js", "version.json", "site/*"] :
-      "${aws_s3_bucket.frontend.arn}/${key}"]
+      "${data.aws_s3_bucket.frontend.arn}/${key}"]
     }, local.tls ? { Condition = { Bool = { "aws:SecureTransport" = "true" } } } : {})]
   })
   depends_on = [aws_s3_bucket_public_access_block.frontend]
 }
 
 resource "aws_s3_object" "launcher" {
-  bucket        = aws_s3_bucket.frontend.id
+  bucket        = data.aws_s3_bucket.frontend.id
   key           = "index.html"
   content       = file("${path.module}/launcher.html")
   content_type  = "text/html; charset=utf-8"
@@ -192,20 +204,32 @@ resource "aws_s3_object" "launcher" {
 }
 
 resource "aws_s3_object" "config" {
-  bucket        = aws_s3_bucket.frontend.id
+  bucket        = data.aws_s3_bucket.frontend.id
   key           = "config.js"
   content       = "window.TICTACTEST_CONFIG = ${jsonencode({ environment = var.environment, consoleUrl = local.console_url, banner = local.is_prod ? "" : "STAGING" })};\n"
   content_type  = "application/javascript; charset=utf-8"
   cache_control = "no-store"
 }
 
-resource "aws_s3_bucket" "deployment" {
-  bucket        = "${local.name}-${data.aws_caller_identity.current.account_id}-delivery"
-  force_destroy = !local.is_prod
+removed {
+  from = aws_s3_bucket.deployment
+  lifecycle {
+    destroy = false
+  }
+}
+
+data "aws_s3_bucket" "deployment" {
+  bucket = "${local.name}-${data.aws_caller_identity.current.account_id}-delivery"
+  lifecycle {
+    postcondition {
+      condition     = self.bucket_region == var.settings.aws_region
+      error_message = "The delivery bucket must be in the deployment region."
+    }
+  }
 }
 
 resource "aws_s3_bucket_public_access_block" "deployment" {
-  bucket                  = aws_s3_bucket.deployment.id
+  bucket                  = data.aws_s3_bucket.deployment.id
   block_public_acls       = true
   ignore_public_acls      = true
   block_public_policy     = true
@@ -213,7 +237,7 @@ resource "aws_s3_bucket_public_access_block" "deployment" {
 }
 
 resource "aws_s3_bucket_versioning" "deployment" {
-  bucket = aws_s3_bucket.deployment.id
+  bucket = data.aws_s3_bucket.deployment.id
   versioning_configuration {
     status = "Enabled"
   }

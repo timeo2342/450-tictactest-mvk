@@ -15,13 +15,14 @@ Der Delivery-Bucket bleibt privat. Das Instanzprofil `LabInstanceProfile` muss d
 
 ### Frische Umgebung aufbauen
 
-1. Lab starten, AWS CLI und OpenTofu bereitstellen, temporäre Credentials in der lokalen Shell laden und `aws sts get-caller-identity` prüfen. Keine Session-Daten in die Variablendatei schreiben.
+1. Lab starten, eine erlaubte Region prüfen, AWS CLI und OpenTofu bereitstellen und `aws sts get-caller-identity` ausführen. Die Beispiele verwenden N. Virginia (`us-east-1`). Keine Zugangsdaten in die OpenTofu-Variablen schreiben.
 2. Je Root `terraform.tfvars.example` als `terraform.tfvars` kopieren. Die Beispiele enthalten die offiziellen Prüfsummen für ttyd und Caddy. Prod verwendet standardmässig `public_ip_tls = true` und benötigt damit keine eigene Domain. Alternativ `console_hostname` setzen. Für Produktionsnähe dieselbe explizite `ami_id` und auch für Staging HTTPS verwenden.
-3. Pro Ziel `init`, `validate` und `plan` ausführen. Ziel, Region, AWS-Account, Ressourcen und erwartete Änderungen prüfen. Die Root-Verzeichnisse getrennt halten und vor State-Änderungen Backups ausserhalb von Git sichern.
+3. Pro Ziel die beiden S3-Buckets mit `Initialize-DeploymentBuckets.ps1` vorbereiten, danach `init`, `validate` und `plan` ausführen. Ziel, Region, AWS-Account und geplante Änderungen prüfen. State-Backups ausserhalb von Git sichern.
 4. Den geprüften Plan anwenden. Mit eigenem DNS-Namen dessen A-Record auf `public_ip` setzen. HTTPS benötigt ein öffentlich gültiges Zertifikat. Per `aws ssm describe-instance-information` und Cloud-Init-Log prüfen, ob die Instanz bereit ist.
 5. Die Outputs je Ziel nach GitHub übernehmen. Der Browser meldet bis zum ersten Release, dass TicTacTest noch nicht verfügbar ist.
 
-```bash
+```powershell
+.\scripts\Initialize-DeploymentBuckets.ps1 -Target staging -Region us-east-1
 tofu -chdir=infra/envs/staging init
 tofu -chdir=infra/envs/staging validate
 tofu -chdir=infra/envs/staging plan -out=staging.tfplan
@@ -29,7 +30,11 @@ tofu -chdir=infra/envs/staging apply staging.tfplan
 tofu -chdir=infra/envs/staging output -json deployment_variables
 ```
 
-Für Prod dieselben Schritte mit Root `infra/envs/prod` und einem eigenen Plan wiederholen. Wenn das Lab Account-weite S3 Public-Access-Beschränkungen erzwingt, die Ausnahme nicht über ein globales Abschalten umgehen. Dann benötigt die öffentliche Website einen im Lab erlaubten anderen Auslieferungsweg. Der hier gewählte Bucket erlaubt öffentlich nur lesenden Zugriff auf die Website-Dateien.
+Für Prod dieselben Schritte mit `-Target prod`, Root `infra/envs/prod` und einem eigenen Plan wiederholen. Der AWS-Provider liest bei `aws_s3_bucket` auch die Object-Lock-Konfiguration. Das Learner Lab sperrt diese Abfrage. Das Startskript erstellt deshalb nur die Bucket-Hüllen und prüft bei vorhandenen Buckets Eigentümer, Region und Tags. OpenTofu verwaltet weiter Website-Konfiguration, Versionierung, Zugriffsschutz und Startdateien. Vorhandene Buckets werden mit `removed` und `destroy = false` aus der alten Ressourcenverwaltung übernommen und bleiben beim Abbau der EC2-Umgebung bestehen. Ein späteres Löschvorhaben für einen Bucket muss separat geprüft werden.
+
+Der Website-Bucket erlaubt öffentlich das Lesen der vorgesehenen Website-Dateien. Der Delivery-Bucket bleibt privat. Wenn das Lab die öffentliche Auslieferung auf Kontoebene verhindert, braucht das Frontend einen anderen erlaubten Auslieferungsweg.
+
+Falls ein früherer Apply die Buckets angelegt hat und der Refresh der alten Ressourcen am Object-Lock-Fehler scheitert, zuerst den State sichern und die Bucket-Namen mit dem Startskript prüfen. Danach nur die alten Adressen `module.tictactest.aws_s3_bucket.frontend` und `module.tictactest.aws_s3_bucket.deployment` mit `tofu state rm` aus dem betroffenen Root entfernen. Die Buckets bleiben bestehen. Vor dem nächsten Apply einen neuen Plan ohne Löschvorgänge prüfen.
 
 ### Bestehende Instanz als Staging übernehmen
 
