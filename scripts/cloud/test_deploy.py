@@ -1,5 +1,8 @@
+import subprocess
+import tempfile
 import unittest
 from datetime import timedelta
+from pathlib import Path
 from unittest.mock import patch
 
 import deploy
@@ -10,6 +13,33 @@ def component(tag, mark):
 
 
 class DeploymentSelectionTest(unittest.TestCase):
+    def test_annotated_release_is_verified_without_replacing_checkout_tag(self):
+        def git(directory, *args):
+            return subprocess.run(
+                ["git", "-C", str(directory), "-c", "user.name=Test Fixture",
+                 "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false",
+                 "-c", "tag.gpgSign=false", *args],
+                check=True, capture_output=True, timeout=20,
+            ).stdout
+
+        with tempfile.TemporaryDirectory() as directory:
+            origin = Path(directory) / "origin"
+            checkout = Path(directory) / "checkout"
+            origin.mkdir()
+            git(origin, "init", "-b", "main")
+            git(origin, "commit", "--allow-empty", "-m", "Release fixture")
+            git(origin, "tag", "-a", "v1.1.0", "-m", "Annotated release tag")
+            git(directory, "clone", "--no-local", "--no-tags", str(origin), str(checkout))
+            git(checkout, "tag", "v1.1.0")
+            local_tag = git(checkout, "rev-parse", "refs/tags/v1.1.0")
+            remote_tag = git(origin, "rev-parse", "refs/tags/v1.1.0")
+            self.assertNotEqual(local_tag, remote_tag)
+
+            with patch.object(deploy, "command", side_effect=lambda _, *args: git(checkout, *args)):
+                deploy.check_release_commit("v1.1.0", local_tag.decode().strip())
+            self.assertEqual(git(checkout, "rev-parse", "refs/tags/v1.1.0"), local_tag)
+            self.assertEqual(git(checkout, "rev-parse", "refs/tictactest/releases/v1.1.0"), remote_tag)
+
     def test_previous_candidate_is_pinned_even_after_a_hotfix(self):
         old = {"backend": component("v1.3.0", "a"), "frontend": component("v1.3.0", "b")}
         hotfix = {"backend": component("v1.2.1", "c"), "frontend": component("v1.2.0", "d")}

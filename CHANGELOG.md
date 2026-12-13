@@ -3,6 +3,17 @@
 Benutzerrelevante Aenderungen der Anwendung. DevContainer-Versionen werden
 unabhaengig davon verwaltet. Ein Eintrag allein veroeffentlicht keinen Release.
 
+## [1.1.1] - 2026-12-13
+
+### Added
+- Keine.
+
+### Changed
+- Der Deployment-Workflow ruft nur den ausgewählten Release-Tag ab.
+
+### Fixed
+- Automatische Deployments funktionieren auch dann, wenn GitHub Actions bereits einen lokalen Tag mit demselben Namen ausgecheckt hat.
+
 ## [1.1.0] - 2026-12-13
 
 ### Added

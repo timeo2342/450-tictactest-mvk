@@ -16,7 +16,6 @@ def main():
     mode = os.environ["DEPLOY_MODE"]
     if (target, mode) not in {("staging", "redeploy"), ("prod", "promote"), ("prod", "rollback")}:
         raise ValueError("Select staging/redeploy, prod/promote or prod/rollback")
-    command("git", "fetch", "origin", "main", "--tags")
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         manifest, sha = get_manifest(repo, tag, work / "release")
